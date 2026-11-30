@@ -76,6 +76,7 @@ captures/
 
 # Custom tooling
 caffeine_note
+.architect
 
 # Android release signing secrets
 *.keystore

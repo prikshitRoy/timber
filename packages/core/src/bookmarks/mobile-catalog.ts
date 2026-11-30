@@ -73,9 +73,8 @@ export function applyBackupImportToState(
   if (mode === "replace" || !currentState) {
     return {
       nextState: imported,
-      statusMessage: `Loaded ${imported.bookmarks.length} bookmark${
-        imported.bookmarks.length === 1 ? "" : "s"
-      }${skippedSuffix}.`,
+      statusMessage: `Loaded ${imported.bookmarks.length} bookmark${imported.bookmarks.length === 1 ? "" : "s"
+        }${skippedSuffix}.`,
     };
   }
 
@@ -84,11 +83,9 @@ export function applyBackupImportToState(
 
   return {
     nextState: target,
-    statusMessage: `Merged ${summary.bookmarksAdded} new bookmark${
-      summary.bookmarksAdded === 1 ? "" : "s"
-    } and ${summary.foldersAdded} new folder${
-      summary.foldersAdded === 1 ? "" : "s"
-    }${skippedSuffix}.`,
+    statusMessage: `Merged ${summary.bookmarksAdded} new bookmark${summary.bookmarksAdded === 1 ? "" : "s"
+      } and ${summary.foldersAdded} new folder${summary.foldersAdded === 1 ? "" : "s"
+      }${skippedSuffix}.`,
   };
 }
 

@@ -340,7 +340,7 @@ export function useBookmarkAndFolderActions({
   /**
    * Copy multiple newline-separated URLs to the system clipboard.
    */
-  async function handleCopyFolderLinks(urls: string[]) {
+    async function handleCopyFolderLinks(urls: string[]) {
     try {
       await navigator.clipboard.writeText(urls.join("\n"));
       setStatus(

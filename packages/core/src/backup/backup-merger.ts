@@ -59,15 +59,15 @@ function resolveFolderInTarget(
   const parentTargetId =
     parent && !chain.has(parent.id)
       ? resolveFolderInTarget(
-          parent,
-          chain,
-          target,
-          importedById,
-          pageIdMap,
-          createdPageIds,
-          nowMs,
-          onFolderCreated
-        )
+        parent,
+        chain,
+        target,
+        importedById,
+        pageIdMap,
+        createdPageIds,
+        nowMs,
+        onFolderCreated
+      )
       : undefined;
 
   let match = target.pages.find(
