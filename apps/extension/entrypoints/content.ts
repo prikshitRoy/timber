@@ -3,7 +3,7 @@
  */
 
 export default defineContentScript({
-  matches: ["*://*.google.com/*"],
+  matches: [],
   main() {
     // Reserved placeholder for future content-script integration.
   },
