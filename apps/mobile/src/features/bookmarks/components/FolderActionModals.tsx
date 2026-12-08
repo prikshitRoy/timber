@@ -4,7 +4,8 @@
  */
 
 import { useState } from "react";
-import type { BookmarkPage } from "@timber/core";
+import type { Bookmark, BookmarkPage } from "@timber/core";
+import type { BulkLinkEditInput } from "../state/folder-bulk-mutations";
 import {
   formatDeleteFolderDescription,
   summarizeFolderContents,
@@ -14,23 +15,36 @@ import type { LayoutSortDirection } from "../state/layout-ordering-mutations";
 import type { AddMobileLinkInput } from "../state/mobile-mutations";
 import ActionSheetModal, { type ActionSheetItem } from "./ActionSheetModal";
 import AddLinkModal from "./AddLinkModal";
+import BulkFolderLinksModal from "./BulkFolderLinksModal";
 import ConfirmDialog from "./ConfirmDialog";
 import FolderNameModal from "./FolderNameModal";
 
 type ActiveFolderSubModal =
   | { kind: "addLink"; folder: BookmarkPage }
   | { kind: "addSubFolder"; folder: BookmarkPage }
+  | { kind: "editLinks"; folderId: string }
   | { kind: "rename"; folder: BookmarkPage }
   | { kind: "delete"; folder: BookmarkPage };
 
 interface FolderActionModalsProps {
   menuFolder: BookmarkPage | null;
   folders: BookmarkPage[];
+  bookmarksById: Map<string, Bookmark>;
   onCloseMenu: () => void;
   onCreateLink: (input: AddMobileLinkInput) => boolean;
   onCreateFolder: (name: string, parentId?: string) => boolean;
   onRenameFolder: (folderId: string, name: string) => boolean;
   onDeleteFolder: (folderId: string) => boolean;
+  onSaveFolderLinkEdits: (
+    folderId: string,
+    edits: BulkLinkEditInput[]
+  ) => boolean;
+  onDeleteFolderLinks: (
+    folderId: string,
+    bookmarkIds: string[],
+    alsoDeleteFolder: boolean
+  ) => boolean;
+  onCopyFolderLinks: (urls: string[]) => void;
   onSortFolder: (folderId: string, direction: LayoutSortDirection) => boolean;
   onStartReorderFolder: (folderId: string) => void;
 }
@@ -59,11 +73,15 @@ function formatFolderSubtitle(summary: FolderDeletionSummary): string {
 export default function FolderActionModals({
   menuFolder,
   folders,
+  bookmarksById,
   onCloseMenu,
   onCreateLink,
   onCreateFolder,
-onRenameFolder,
+  onRenameFolder,
   onDeleteFolder,
+  onSaveFolderLinkEdits,
+  onDeleteFolderLinks,
+  onCopyFolderLinks,
   onSortFolder,
   onStartReorderFolder,
 }: FolderActionModalsProps) {
@@ -90,6 +108,15 @@ onRenameFolder,
         onSelect: () => setSubModal({ kind: "addSubFolder", folder }),
       },
     ];
+
+    if ((folder.bookmarkIds?.length ?? 0) > 0) {
+      actions.push({
+        label: "Edit links",
+        description: "Inline edit, multi-select copy, or bulk delete links.",
+        onSelect: () =>
+          setSubModal({ kind: "editLinks", folderId: folder.id }),
+      });
+    }
 
     if (countDirectChildren(folder) >= 2) {
       actions.push(
@@ -128,6 +155,12 @@ onRenameFolder,
     ? summarizeFolderContents(menuFolder.id, folders)
     : null;
 
+  // Look up the live folder by ID so deleting links inside the modal refreshes immediately.
+  const bulkEditFolder =
+    subModal?.kind === "editLinks"
+      ? folders.find((candidate) => candidate.id === subModal.folderId) ?? null
+      : null;
+
   return (
     <>
       {menuFolder && menuSummary && (
@@ -159,6 +192,19 @@ onRenameFolder,
           description={`Inside "${subModal.folder.name}"`}
           submitLabel="Create Sub-folder"
           onSubmit={(name) => onCreateFolder(name, subModal.folder.id)}
+          onClose={() => setSubModal(null)}
+        />
+      )}
+
+      {bulkEditFolder && (
+        <BulkFolderLinksModal
+          key={`edit-links-${bulkEditFolder.id}`}
+          folder={bulkEditFolder}
+          folders={folders}
+          bookmarksById={bookmarksById}
+          onSaveEdits={onSaveFolderLinkEdits}
+          onCopyUrls={onCopyFolderLinks}
+          onDeleteLinks={onDeleteFolderLinks}
           onClose={() => setSubModal(null)}
         />
       )}

@@ -132,7 +132,13 @@ export default function Home() {
     setError,
   });
 
-  const { handleRenameFolder, handleDeleteFolder } = useMobileFolderActions({
+  const {
+    handleRenameFolder,
+    handleDeleteFolder,
+    handleSaveFolderLinkEdits,
+    handleDeleteFolderLinks,
+    handleCopyFolderLinks,
+  } = useMobileFolderActions({
     state,
     commitState,
     setStatus,
@@ -519,6 +525,7 @@ export default function Home() {
       <FolderActionModals
         menuFolder={folderMenuTarget}
         folders={folders}
+        bookmarksById={bookmarksById}
         onCloseMenu={() => setFolderMenuTarget(null)}
         onCreateLink={handleCreateLink}
         onCreateFolder={handleCreateFolder}
@@ -529,6 +536,18 @@ export default function Home() {
           }
           return handleDeleteFolder(folderId);
         }}
+        onSaveFolderLinkEdits={handleSaveFolderLinkEdits}
+        onDeleteFolderLinks={(folderId, bookmarkIds, alsoDeleteFolder) => {
+          if (alsoDeleteFolder && editingFolderId === folderId) {
+            setEditingFolderId(null);
+          }
+          return handleDeleteFolderLinks(
+            folderId,
+            bookmarkIds,
+            alsoDeleteFolder
+          );
+        }}
+        onCopyFolderLinks={(urls) => void handleCopyFolderLinks(urls)}
         onSortFolder={handleSortFolder}
         onStartReorderFolder={handleStartReorderFolder}
       />
