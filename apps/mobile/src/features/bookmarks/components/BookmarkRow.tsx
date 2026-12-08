@@ -3,8 +3,10 @@
  * default browser launch button, installed browser picker trigger, and quick copy button.
  */
 
+import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Bookmark } from "@timber/core";
 import BookmarkFavicon from "./BookmarkFavicon";
+import DragHandleButton from "./DragHandleButton";
 
 interface BookmarkRowProps {
   bookmark: Bookmark;
@@ -13,6 +15,8 @@ interface BookmarkRowProps {
   onChooseBrowser: (bookmark: Bookmark) => void;
   onCopyUrl: (url: string) => void;
   onOpenActions: (bookmark: Bookmark) => void;
+  onDragStart?: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  isDragging?: boolean;
 }
 
 /**
@@ -23,9 +27,38 @@ export default function BookmarkRow({
   defaultBrowserLabel,
   onOpenUrl,
   onChooseBrowser,
-  onCopyUrl,
+onCopyUrl,
   onOpenActions,
+  onDragStart,
+  isDragging = false,
 }: BookmarkRowProps) {
+  if (onDragStart) {
+    return (
+      <div
+        className={`flex select-none items-center gap-1 rounded-xl border bg-white py-2 pl-1.5 pr-3.5 transition dark:bg-zinc-900/90 ${
+          isDragging
+            ? "scale-[1.01] border-teal-500 shadow-lg ring-2 ring-teal-500/30 dark:border-teal-400"
+            : "border-zinc-200 shadow-sm dark:border-zinc-800/90 dark:shadow-none"
+        }`}
+      >
+        <DragHandleButton
+          label={bookmark.title}
+          isDragging={isDragging}
+          onPointerDown={onDragStart}
+        />
+        <BookmarkFavicon url={bookmark.url} title={bookmark.title} />
+        <div className="ml-1.5 min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            {bookmark.title}
+          </p>
+          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+            {bookmark.url}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800/90 dark:bg-zinc-900/90 dark:shadow-none">
       <div className="flex items-center">

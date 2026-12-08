@@ -10,6 +10,7 @@ import {
   summarizeFolderContents,
   type FolderDeletionSummary,
 } from "../state/folder-item-mutations";
+import type { LayoutSortDirection } from "../state/layout-ordering-mutations";
 import type { AddMobileLinkInput } from "../state/mobile-mutations";
 import ActionSheetModal, { type ActionSheetItem } from "./ActionSheetModal";
 import AddLinkModal from "./AddLinkModal";
@@ -30,6 +31,8 @@ interface FolderActionModalsProps {
   onCreateFolder: (name: string, parentId?: string) => boolean;
   onRenameFolder: (folderId: string, name: string) => boolean;
   onDeleteFolder: (folderId: string) => boolean;
+  onSortFolder: (folderId: string, direction: LayoutSortDirection) => boolean;
+  onStartReorderFolder: (folderId: string) => void;
 }
 
 function formatFolderSubtitle(summary: FolderDeletionSummary): string {
@@ -59,13 +62,23 @@ export default function FolderActionModals({
   onCloseMenu,
   onCreateLink,
   onCreateFolder,
-  onRenameFolder,
+onRenameFolder,
   onDeleteFolder,
+  onSortFolder,
+  onStartReorderFolder,
 }: FolderActionModalsProps) {
   const [subModal, setSubModal] = useState<ActiveFolderSubModal | null>(null);
 
+  function countDirectChildren(folder: BookmarkPage): number {
+    const directSubFolders = folders.filter(
+      (candidate) =>
+        candidate.type === "custom" && candidate.parentId === folder.id
+    ).length;
+    return directSubFolders + (folder.bookmarkIds?.length ?? 0);
+  }
+
   function buildActions(folder: BookmarkPage): ActionSheetItem[] {
-    return [
+    const actions: ActionSheetItem[] = [
       {
         label: "Add link here",
         description: "Save a new URL directly inside this folder.",
@@ -76,6 +89,27 @@ export default function FolderActionModals({
         description: "Create a nested folder inside this folder.",
         onSelect: () => setSubModal({ kind: "addSubFolder", folder }),
       },
+    ];
+
+    if (countDirectChildren(folder) >= 2) {
+      actions.push(
+        {
+          label: "Reorder items",
+          description: "Drag ⋮⋮ handles to customize item order.",
+          onSelect: () => onStartReorderFolder(folder.id),
+        },
+        {
+          label: "Sort A–Z",
+          onSelect: () => onSortFolder(folder.id, "asc"),
+        },
+        {
+          label: "Sort Z–A",
+          onSelect: () => onSortFolder(folder.id, "desc"),
+        }
+      );
+    }
+
+    actions.push(
       {
         label: "Rename folder",
         onSelect: () => setSubModal({ kind: "rename", folder }),
@@ -84,8 +118,10 @@ export default function FolderActionModals({
         label: "Delete folder",
         danger: true,
         onSelect: () => setSubModal({ kind: "delete", folder }),
-      },
-    ];
+      }
+    );
+
+    return actions;
   }
 
   const menuSummary = menuFolder

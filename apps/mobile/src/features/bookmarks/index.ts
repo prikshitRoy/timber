@@ -33,3 +33,4 @@ export {
 export { formatExportSuccessMessage } from "./backup/export-payload";
 export { default as FolderActionModals } from "./components/FolderActionModals";
 export { useMobileFolderActions } from "./hooks/useMobileFolderActions";
+export { useMobileLayoutActions } from "./hooks/useMobileLayoutActions";

@@ -20,6 +20,7 @@ import {
   pickMobileBackupFileNative,
   useMobileBookmarkActions,
   useMobileFolderActions,
+  useMobileLayoutActions,
   useSharedLinkIntent,
   useTimberCatalog,
   type BookmarkActionMenuTarget,
@@ -91,6 +92,8 @@ export default function Home() {
   const [folderMenuTarget, setFolderMenuTarget] = useState<BookmarkPage | null>(
     null
   );
+  const [isEditingRootLayout, setIsEditingRootLayout] = useState(false);
+  const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
 
   const {
     state,
@@ -135,6 +138,35 @@ export default function Home() {
     setStatus,
     setError,
   });
+
+  const {
+    handleSortRoot,
+    handleReorderRoot,
+    handleSortFolder,
+    handleReorderFolder,
+  } = useMobileLayoutActions({
+    state,
+    commitState,
+    setStatus,
+    setError,
+  });
+
+  function handleToggleEditRootLayout() {
+    setIsEditingRootLayout((prev) => {
+      const next = !prev;
+      if (next) {
+        setEditingFolderId(null);
+        setQuery("");
+      }
+      return next;
+    });
+  }
+
+  function handleStartReorderFolder(folderId: string) {
+    setIsEditingRootLayout(false);
+    setQuery("");
+    setEditingFolderId(folderId);
+  }
 
   useSharedLinkIntent({
     isLoaded,
@@ -337,6 +369,10 @@ export default function Home() {
         onAddLink={() => setIsAddLinkOpen(true)}
         onCreateFolder={() => setIsCreateFolderOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        canReorderRoot={rootTiles.length >= 2}
+        isEditingRootLayout={isEditingRootLayout}
+        onToggleEditRootLayout={handleToggleEditRootLayout}
+        onSortRoot={handleSortRoot}
       />
 
       <main className="safe-area-bottom mx-auto max-w-2xl px-4 pt-3">
@@ -365,6 +401,11 @@ export default function Home() {
             folders={folders}
             bookmarksById={bookmarksById}
             defaultBrowserLabel={defaultBrowserLabel}
+            isEditingRootLayout={isEditingRootLayout}
+            editingFolderId={editingFolderId}
+            onStopEditingFolder={() => setEditingFolderId(null)}
+            onReorderRoot={handleReorderRoot}
+            onReorderFolder={handleReorderFolder}
             onOpenUrl={(url) => void handleOpenBookmark(url)}
             onChooseBrowser={handleChooseBrowser}
             onCopyUrl={(url) => void handleCopyBookmark(url)}
@@ -482,7 +523,14 @@ export default function Home() {
         onCreateLink={handleCreateLink}
         onCreateFolder={handleCreateFolder}
         onRenameFolder={handleRenameFolder}
-        onDeleteFolder={handleDeleteFolder}
+        onDeleteFolder={(folderId) => {
+          if (editingFolderId === folderId) {
+            setEditingFolderId(null);
+          }
+          return handleDeleteFolder(folderId);
+        }}
+        onSortFolder={handleSortFolder}
+        onStartReorderFolder={handleStartReorderFolder}
       />
 
     </div>
