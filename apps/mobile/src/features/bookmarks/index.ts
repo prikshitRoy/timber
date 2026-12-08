@@ -31,3 +31,5 @@ export {
     pickMobileBackupFileNative,
 } from "./backup/export-file";
 export { formatExportSuccessMessage } from "./backup/export-payload";
+export { default as FolderActionModals } from "./components/FolderActionModals";
+export { useMobileFolderActions } from "./hooks/useMobileFolderActions";

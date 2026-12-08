@@ -21,6 +21,7 @@ interface CatalogListProps {
     bookmark: Bookmark,
     location: BookmarkActionLocation
   ) => void;
+  onOpenFolderActions: (folder: BookmarkPage) => void;
 }
 
 /**
@@ -37,6 +38,7 @@ export default function CatalogList({
   onChooseBrowser,
   onCopyUrl,
   onOpenBookmarkActions,
+  onOpenFolderActions,
 }: CatalogListProps) {
   const hasActiveQuery = query.trim().length > 0;
 
@@ -93,6 +95,7 @@ export default function CatalogList({
             onChooseBrowser={onChooseBrowser}
             onCopyUrl={onCopyUrl}
             onOpenBookmarkActions={onOpenBookmarkActions}
+            onOpenFolderActions={onOpenFolderActions}
           />
         ) : (
           <BookmarkRow

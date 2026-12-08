@@ -1,13 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { BackupExportFormat, Bookmark } from "@timber/core";
+import type { BackupExportFormat, Bookmark, BookmarkPage } from "@timber/core";
 import {
   AddLinkModal,
   BookmarkActionModals,
   CatalogList,
   ConfirmDialog,
   EmptyCatalogState,
+  FolderActionModals,
   FolderNameModal,
   MobileHeader,
   SettingsModal,
@@ -18,6 +19,7 @@ import {
   hasNativeImportBridge,
   pickMobileBackupFileNative,
   useMobileBookmarkActions,
+  useMobileFolderActions,
   useSharedLinkIntent,
   useTimberCatalog,
   type BookmarkActionMenuTarget,
@@ -86,6 +88,9 @@ export default function Home() {
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
   const [bookmarkMenuTarget, setBookmarkMenuTarget] =
     useState<BookmarkActionMenuTarget | null>(null);
+  const [folderMenuTarget, setFolderMenuTarget] = useState<BookmarkPage | null>(
+    null
+  );
 
   const {
     state,
@@ -124,7 +129,12 @@ export default function Home() {
     setError,
   });
 
-
+  const { handleRenameFolder, handleDeleteFolder } = useMobileFolderActions({
+    state,
+    commitState,
+    setStatus,
+    setError,
+  });
 
   useSharedLinkIntent({
     isLoaded,
@@ -361,6 +371,7 @@ export default function Home() {
             onOpenBookmarkActions={(bookmark, location) =>
               setBookmarkMenuTarget({ bookmark, location })
             }
+            onOpenFolderActions={(folder) => setFolderMenuTarget(folder)}
           />
         )}
       </main>
@@ -464,6 +475,16 @@ export default function Home() {
         onCopyUrl={(url) => void handleCopyBookmark(url)}
       />
       
+      <FolderActionModals
+        menuFolder={folderMenuTarget}
+        folders={folders}
+        onCloseMenu={() => setFolderMenuTarget(null)}
+        onCreateLink={handleCreateLink}
+        onCreateFolder={handleCreateFolder}
+        onRenameFolder={handleRenameFolder}
+        onDeleteFolder={handleDeleteFolder}
+      />
+
     </div>
   );
 }
