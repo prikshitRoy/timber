@@ -97,6 +97,7 @@ Status key: **Done** | **In progress** | **Planned**
 | Per-folder `⋮` action sheet (Add link to folder, Add sub-folder, Rename folder, and reference-safe Delete)     | Done   |
 | Root & folder sorting (A–Z / Z–A) and touch pointer-drag `Edit Layout` reordering with `⋮⋮` handles            | Done   |
 | Bulk folder link editor (`Edit links`: inline edit, multi-select copy, and reference-safe bulk delete)       | Done   |
+| Custom background image (native Android SAF `ImagePickerBridge.kt` upload or URL) with frosted-glass surfaces  | Done   |
 
 ### 4.4 Feature Parity (Extension vs. Mobile)
 
@@ -132,7 +133,7 @@ Status key: **Done** | **In progress** | **Planned** | **N/A** (platform-specifi
 | | Export Netscape `.html` bookmarks (`timber-bookmarks-YYYY-MM-DD.html`) | Done | Done |
 | | Clear all local bookmarks (with confirmation) | N/A | Done |
 | **Appearance** | System / Light / Dark theme mode | Done | Done |
-| | Custom background image (upload or URL + frosted-glass surfaces) | Done | Planned |
+| | Custom background image (upload or URL + frosted-glass surfaces) | Done | Done |
 | **Native Browser Sync** | Browser bookmark permission, change listener, Scan diff & review modal | Done | N/A |
 
 ## 5. Known Issues and Open Items
@@ -219,6 +220,7 @@ yarn workspace @timber/mobile android:dev      # run app on connected Android de
 
 > Newest entry on top. One line per change: date — what changed.
 
+- 2026-12-09 — Added mobile custom background image support (Android SAF `ImagePickerBridge.kt` with EXIF rotation, downscaling, and JPEG compression; URL entry; `background-validation` + 11 unit tests) and `data-has-bg` frosted-glass surfaces across header, folder, and bookmark cards.
 - 2026-12-09 — Added mobile bulk folder link editor (`Edit links` sheet for inline title/URL editing, multi-select URL copy, and reference-safe bulk delete with optional folder deletion, backed by `folder-bulk-mutations` and 11 unit tests).
 - 2026-12-08 — Added mobile root and folder A–Z/Z–A sorting plus touch pointer-drag `Edit Layout` reordering (`⋮⋮` handles, viewport edge auto-scroll, pure ordering/geometry modules, and 18 unit tests).
 - 2026-12-08 — Added mobile folder `⋮` action sheet (Add link, Add sub-folder, Rename, and reference-safe cascade Delete) with `folder-item-mutations`, `useMobileFolderActions`, `FolderActionModals`, and 17 unit tests.
