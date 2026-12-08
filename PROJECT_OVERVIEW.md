@@ -13,7 +13,7 @@
 
 > ⚠️ **Instruction for AI (binding, not descriptive):** This file is the single source of truth for what this project is and what has been built so far. See **"How to Keep This File Updated (Instructions for AI)"** at the bottom — those are operating rules you must act on in every response that changes the project, not prose describing the project.
 
-**Last updated:** 2026-12-08
+**Last updated:** `2026-12-08`
 
 ---
 
@@ -93,6 +93,8 @@ Status key: **Done** | **In progress** | **Planned**
 | Per-link browser choice (Default Browser button, installed browsers "Open with" picker, Default Browser setting) | Done |
 | Manual link creation (`+ Link` at root or inside a folder) and top-level folder creation (`+ Folder`)          | Done   |
 | Per-bookmark `⋮` action sheet (Edit title/URL, Add to folder, Remove from folder, and duplicate-aware Delete)  | Done   |
+| Native Android SAF backup export (`.json` / Netscape `.html`) and SAF `.json` import (`ExportBridge.kt`)       | Done   |
+| Per-folder `⋮` action sheet (Add link to folder, Add sub-folder, Rename folder, and reference-safe Delete)     | Done   |
 
 ### 4.4 Feature Parity (Extension vs. Mobile)
 
@@ -116,16 +118,16 @@ Status key: **Done** | **In progress** | **Planned** | **N/A** (platform-specifi
 | | Add existing bookmark to a folder (or create folder & add) | Done | Done |
 | | Remove bookmark from a folder without deleting it from catalog | Done | Done |
 | **Folder Management** | Create top-level folder (`+ Folder`) | Done | Done |
-| | Create nested sub-folder (`Add folder`) | Done | Planned |
-| | Rename folder | Done | Planned |
-| | Delete folder (reference-safe cascading delete of nested folders & links) | Done | Planned |
+| | Create nested sub-folder (`Add folder`) | Done | Done |
+| | Rename folder | Done | Done |
+| | Delete folder (reference-safe cascading delete of nested folders & links) | Done | Done |
 | | Bulk folder link editor (inline edit, multi-select copy/delete) | Done | Planned |
 | **Ordering & Sorting** | Sort root items A–Z / Z–A | Done | Planned |
 | | Sort folder children A–Z / Z–A | Done | Planned |
 | | Custom manual reordering (`Edit Layout` for root & folders) | Done | Planned |
 | **Backup & Local Data** | Import `.json` backup (Merge & Replace modes) | Done | Done |
-| | Export `.json` backup (`timber-backup-YYYY-MM-DD.json`) | Done | Planned |
-| | Export Netscape `.html` bookmarks (`timber-bookmarks-YYYY-MM-DD.html`) | Done | Planned |
+| | Export `.json` backup (`timber-backup-YYYY-MM-DD.json`) | Done | Done |
+| | Export Netscape `.html` bookmarks (`timber-bookmarks-YYYY-MM-DD.html`) | Done | Done |
 | | Clear all local bookmarks (with confirmation) | N/A | Done |
 | **Appearance** | System / Light / Dark theme mode | Done | Done |
 | | Custom background image (upload or URL + frosted-glass surfaces) | Done | Planned |
@@ -215,6 +217,7 @@ yarn workspace @timber/mobile android:dev      # run app on connected Android de
 
 > Newest entry on top. One line per change: date — what changed.
 
+- - 2026-12-08 — Added mobile folder `⋮` action sheet (Add link, Add sub-folder, Rename, and reference-safe cascade Delete) with `folder-item-mutations`, `useMobileFolderActions`, `FolderActionModals`, and 17 unit tests.
 - 2026-12-08 — Added native Android SAF backup import (`ACTION_OPEN_DOCUMENT` in `ExportBridge.kt`) to bypass 0-byte WebView `<input type="file">` reads, with unit tests for native import payload parsing.
 - 2026-12-08 — Wired `@timber/mobile` unit tests into `apps/mobile/package.json`, root `package.json` (`yarn test` / `yarn test:watch`), `scripts/watch-verify.mjs`, and CI.
 - 2026-12-08 — Isolated duplicate-URL bookmarks into independent per-placement records (fixing shared-title mutations, browser scan title overrides, popup/search/backup merging, and legacy shared-ID splitting), made folder deletion reference-safe for copies in other folders, and added unit tests for `bookmark-instances`, `sync-mutations`, `bookmarks-html`, and `bookmark-folder-migration`.
