@@ -1,6 +1,6 @@
 [package]
 name = "timber-mobile"
-version = "0.2.0"
+version = "0.3.0"
 description = "Timber Android Bookmark Viewer"
 authors = ["Parikshit Roy"]
 edition = "2021"
