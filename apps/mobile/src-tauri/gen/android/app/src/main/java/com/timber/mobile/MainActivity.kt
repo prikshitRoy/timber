@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 
 class MainActivity : TauriActivity() {
   private var webViewRef: WebView? = null
+  private val exportBridge = ExportBridge(this)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -20,6 +21,7 @@ class MainActivity : TauriActivity() {
 
   override fun onDestroy() {
     ShareStorage.setOnSaveQueuedListener(null)
+    exportBridge.detachWebView()
     webViewRef = null
     super.onDestroy()
   }
@@ -27,8 +29,10 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     webViewRef = webView
+    exportBridge.attachWebView(webView)
     webView.addJavascriptInterface(TimberShareBridge(), "TimberAndroidShare")
     webView.addJavascriptInterface(BrowserBridge(this), "TimberAndroidBrowser")
+    webView.addJavascriptInterface(exportBridge, "TimberAndroidExport")
   }
 
   private fun notifyWebViewOfPendingSaves() {

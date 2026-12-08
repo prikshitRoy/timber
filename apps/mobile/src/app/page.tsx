@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Bookmark } from "@timber/core";
+import type { BackupExportFormat, Bookmark } from "@timber/core";
 import {
   AddLinkModal,
   BookmarkActionModals,
@@ -13,6 +13,10 @@ import {
   SettingsModal,
   StatusBanner,
   copyBookmarkUrl,
+  exportMobileBackupFile,
+  formatExportSuccessMessage,
+  hasNativeImportBridge,
+  pickMobileBackupFileNative,
   useMobileBookmarkActions,
   useSharedLinkIntent,
   useTimberCatalog,
@@ -28,7 +32,26 @@ import { useMobileTheme } from "@/features/theme";
 // Tracks a pending destructive action awaiting explicit confirmation from the user.
 type PendingConfirmation =
   | { kind: "clear" }
-  | { kind: "replace"; file: File };
+  | { kind: "replace"; fileName: string; text: string };
+
+/**
+ * Read a selected File immediately with a FileReader fallback for Android WebView content:// URIs.
+ */
+async function readSelectedFileText(file: File): Promise<string> {
+  const text = await file.text();
+  if (text.length > 0 || file.size === 0) {
+    return text;
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () =>
+      reject(new Error("Could not read the selected backup file."));
+    reader.readAsText(file, "utf-8");
+  });
+}
 
 /**
  * Main Android screen for importing Timber JSON backups, searching, and opening bookmarks.
@@ -37,6 +60,8 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { themeMode, setThemeMode } = useMobileTheme();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
 
 
   const [browserPickerBookmark, setBrowserPickerBookmark] =
@@ -80,7 +105,7 @@ export default function Home() {
     setStatus,
     error,
     setError,
-    handleImportJsonFile,
+    handleImportJsonText,
     handleClearCatalog,
   } = useTimberCatalog();
 
@@ -156,7 +181,33 @@ export default function Home() {
   }
 
   /**
-   * Copy a bookmark URL to the Android clipboard and show a transient confirmation message.
+   * Export the current mobile catalog to a JSON backup or Netscape HTML file.
+   */
+  async function handleExportBackup(format: BackupExportFormat) {
+    if (isExporting) return;
+
+    setIsSettingsOpen(false);
+    setIsExporting(true);
+    setError("");
+
+    try {
+      const outcome = await exportMobileBackupFile(state, format);
+      if (outcome.status === "saved") {
+        setStatus(formatExportSuccessMessage(format, outcome.filename));
+      }
+    } catch (exportError) {
+      setError(
+        exportError instanceof Error
+          ? exportError.message
+          : "Failed to export bookmarks."
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  /**
+- Copy a bookmark URL to the Android clipboard and show a transient confirmation message.
    */
   async function handleCopyBookmark(url: string) {
     try {
@@ -173,22 +224,82 @@ export default function Home() {
   }
 
 /**
-   * Guard Replace imports with a confirmation dialog when local data exists; import immediately otherwise.
+   * Launch Android's native SAF document picker when available, or fall back to <input type="file">.
    */
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    // Reset input value so selecting the same filename twice still triggers onChange.
-    event.target.value = "";
+  async function handleTriggerImport() {
+    if (!hasNativeImportBridge()) {
+      fileInputRef.current?.click();
+      return;
+    }
+
+    if (isImporting) return;
+
+    setIsSettingsOpen(false);
+    setIsImporting(true);
+    setError("");
+
+    try {
+      const outcome = await pickMobileBackupFileNative();
+      if (outcome.status === "cancelled") return;
+
+      if (importMode === "replace" && hasCatalogData) {
+        setPendingConfirm({
+          kind: "replace",
+          fileName: outcome.fileName,
+          text: outcome.text,
+        });
+        return;
+      }
+
+      handleImportJsonText(outcome.text);
+    } catch (importError) {
+      setError(
+        importError instanceof Error
+          ? importError.message
+          : "Failed to import backup JSON file."
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  }
+
+  /**
+   * Read the chosen backup file immediately before clearing the input, then confirm Replace if needed.
+   */
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
 
     setIsSettingsOpen(false);
 
-    if (importMode === "replace" && hasCatalogData) {
-      setPendingConfirm({ kind: "replace", file });
-      return;
-    }
+    try {
+      setError("");
+      const text = await readSelectedFileText(file);
 
-    void handleImportJsonFile(file);
+      if (!text.trim()) {
+        setError(
+          `Could not read "${file.name}" (received 0 characters; file size ${file.size} bytes).`
+        );
+        return;
+      }
+
+      if (importMode === "replace" && hasCatalogData) {
+        setPendingConfirm({ kind: "replace", fileName: file.name, text });
+        return;
+      }
+
+      handleImportJsonText(text);
+    } catch (readError) {
+      setError(
+        readError instanceof Error
+          ? readError.message
+          : "Failed to read the selected backup file."
+      );
+    } finally {
+      // Reset only after reading finishes so Android WebView does not invalidate the File handle.
+      input.value = "";
+    }
   }
 
   /**
@@ -200,7 +311,7 @@ export default function Home() {
     if (pendingConfirm.kind === "clear") {
       handleClearCatalog();
     } else {
-      void handleImportJsonFile(pendingConfirm.file);
+      handleImportJsonText(pendingConfirm.text);
     }
 
     setPendingConfirm(null);
@@ -232,7 +343,7 @@ export default function Home() {
           </p>
         ) : !hasCatalogData ? (
           <EmptyCatalogState
-            onTriggerImport={() => fileInputRef.current?.click()}
+            onTriggerImport={() => void handleTriggerImport()}
             onAddLink={() => setIsAddLinkOpen(true)}
             onCreateFolder={() => setIsCreateFolderOpen(true)}
           />
@@ -272,7 +383,9 @@ export default function Home() {
           onPreferredBrowserChange={setPreferredPackage}
           importMode={importMode}
           onImportModeChange={setImportMode}
-          onTriggerImport={() => fileInputRef.current?.click()}
+          onTriggerImport={() => void handleTriggerImport()}
+          onExportBackup={(format) => void handleExportBackup(format)}
+          isExporting={isExporting}
           hasCatalogData={hasCatalogData}
           onClearCatalog={() => {
             setIsSettingsOpen(false);
@@ -292,7 +405,7 @@ export default function Home() {
           description={
             pendingConfirm.kind === "clear"
               ? `This removes all ${bookmarks.length} bookmarks and ${folders.length} folders from this device. This can't be undone.`
-              : `Importing "${pendingConfirm.file.name}" in Replace mode will overwrite your current ${bookmarks.length} bookmarks and ${folders.length} folders.`
+              : `Importing "${pendingConfirm.fileName}" in Replace mode will overwrite your current ${bookmarks.length} bookmarks and ${folders.length} folders.`
           }
           confirmLabel={
             pendingConfirm.kind === "clear" ? "Clear All" : "Replace All"

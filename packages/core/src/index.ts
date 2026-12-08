@@ -35,6 +35,10 @@ export {
 } from "./backup/timber-backup.ts";
 
 export { exportBookmarksHtml } from "./backup/bookmarks-html.ts";
+export {
+  backupFileName,
+  type BackupExportFormat,
+} from "./backup/backup-filename.ts";
 
 export type {
   BookmarkSyncAddition,

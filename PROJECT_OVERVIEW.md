@@ -215,6 +215,7 @@ yarn workspace @timber/mobile android:dev      # run app on connected Android de
 
 > Newest entry on top. One line per change: date — what changed.
 
+- 2026-12-08 — Added native Android SAF backup import (`ACTION_OPEN_DOCUMENT` in `ExportBridge.kt`) to bypass 0-byte WebView `<input type="file">` reads, with unit tests for native import payload parsing.
 - 2026-12-08 — Wired `@timber/mobile` unit tests into `apps/mobile/package.json`, root `package.json` (`yarn test` / `yarn test:watch`), `scripts/watch-verify.mjs`, and CI.
 - 2026-12-08 — Isolated duplicate-URL bookmarks into independent per-placement records (fixing shared-title mutations, browser scan title overrides, popup/search/backup merging, and legacy shared-ID splitting), made folder deletion reference-safe for copies in other folders, and added unit tests for `bookmark-instances`, `sync-mutations`, `bookmarks-html`, and `bookmark-folder-migration`.
 - 2026-11-25 — Added mobile per-bookmark `⋮` action sheet (`ActionSheetModal`, `EditBookmarkModal`, `AddToFolderModal`, `DeleteBookmarkModal`, `BookmarkActionModals`), pure `bookmark-item-mutations` helpers, and unit tests.

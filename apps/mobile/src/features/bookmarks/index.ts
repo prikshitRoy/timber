@@ -25,3 +25,9 @@ export {
     type BookmarkActionMenuTarget,
 } from "./components/BookmarkActionModals";
 export type { BookmarkActionLocation } from "./state/bookmark-item-mutations";
+export {
+    exportMobileBackupFile,
+    hasNativeImportBridge,
+    pickMobileBackupFileNative,
+} from "./backup/export-file";
+export { formatExportSuccessMessage } from "./backup/export-payload";

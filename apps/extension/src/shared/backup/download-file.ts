@@ -28,13 +28,4 @@ export function downloadTextFile(
   setTimeout(() => URL.revokeObjectURL(url), REVOKE_URL_DELAY_MS);
 }
 
-/**
- * Build a date-stamped filename (YYYY-MM-DD in local time) for a JSON backup or HTML bookmark export.
- */
-export function backupFileName(extension: "json" | "html"): string {
-  // The "en-CA" locale formats dates as ISO-style YYYY-MM-DD in the user's local time zone.
-  const date = new Date().toLocaleDateString("en-CA");
-  const base = extension === "json" ? "timber-backup" : "timber-bookmarks";
-
-  return `${base}-${date}.${extension}`;
-}
+export { backupFileName } from "@timber/core";

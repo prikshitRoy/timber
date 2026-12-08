@@ -51,13 +51,12 @@ export function useTimberCatalog() {
   }, [status]);
 
   /**
-   * Read an uploaded .json backup File, parse/merge it into state, and persist to localStorage.
-   */
-  const handleImportJsonFile = useCallback(
-    async (file: File) => {
+     * Parse/merge raw backup JSON text into state and persist to localStorage.
+  */
+  const handleImportJsonText = useCallback(
+    (text: string) => {
       try {
         setError("");
-        const text = await file.text();
         const { nextState, statusMessage } = applyBackupImportToState(
           state,
           text,
@@ -76,6 +75,25 @@ export function useTimberCatalog() {
       }
     },
     [state, importMode]
+  );
+
+  /**
+   * Read an uploaded .json backup File, parse/merge it into state, and persist to localStorage.
+   */
+  const handleImportJsonFile = useCallback(
+    async (file: File) => {
+      try {
+        const text = await file.text();
+        handleImportJsonText(text);
+      } catch (importError) {
+        setError(
+          importError instanceof Error
+            ? importError.message
+            : "Failed to import backup JSON file."
+        );
+      }
+    },
+    [handleImportJsonText]
   );
 
   /**
@@ -151,6 +169,7 @@ export function useTimberCatalog() {
     setStatus,
     error,
     setError,
+    handleImportJsonText,
     handleImportJsonFile,
     handleClearCatalog,
   };

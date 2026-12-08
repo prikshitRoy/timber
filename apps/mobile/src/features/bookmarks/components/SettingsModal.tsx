@@ -3,7 +3,7 @@
  * choosing backup import mode (Replace / Merge), importing a JSON backup, and clearing local data.
  */
 
-import type { BackupImportMode } from "@timber/core";
+import type { BackupExportFormat, BackupImportMode } from "@timber/core";
 import type { InstalledBrowser } from "@/features/browsers";
 import type { MobileThemeMode } from "@/features/theme";
 
@@ -17,6 +17,8 @@ interface SettingsModalProps {
   importMode: BackupImportMode;
   onImportModeChange: (mode: BackupImportMode) => void;
   onTriggerImport: () => void;
+  onExportBackup: (format: BackupExportFormat) => void;
+  isExporting: boolean;
   hasCatalogData: boolean;
   onClearCatalog: () => void;
   onClose: () => void;
@@ -41,6 +43,8 @@ export default function SettingsModal({
   importMode,
   onImportModeChange,
   onTriggerImport,
+  onExportBackup,
+  isExporting,
   hasCatalogData,
   onClearCatalog,
   onClose,
@@ -55,7 +59,7 @@ export default function SettingsModal({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="safe-area-bottom w-full max-w-md rounded-t-2xl border border-zinc-200 bg-white px-5 pt-5 text-zinc-900 shadow-2xl sm:rounded-2xl sm:pb-5 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+        className="safe-area-bottom max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white px-5 pt-5 text-zinc-900 shadow-2xl sm:rounded-2xl sm:pb-5 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
       >
         <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <h2 id="mobile-settings-title" className="text-base font-semibold">
@@ -179,6 +183,37 @@ export default function SettingsModal({
             Choose Backup File (.json)
           </button>
         </section>
+
+        {hasCatalogData && (
+          <section className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              Export Backup
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              Save a portable Timber JSON backup to restore in the browser
+              extension, or export standard HTML bookmarks.
+            </p>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={() => onExportBackup("json")}
+                className="rounded-xl border border-teal-500/40 bg-teal-500/10 px-3 py-2.5 text-sm font-semibold text-teal-700 transition active:bg-teal-500/20 disabled:opacity-50 dark:text-teal-300"
+              >
+                {isExporting ? "Saving..." : "Backup (.json)"}
+              </button>
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={() => onExportBackup("html")}
+                className="rounded-xl border border-zinc-300 bg-zinc-100 px-3 py-2.5 text-sm font-semibold text-zinc-800 transition active:bg-zinc-200 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:active:bg-zinc-700"
+              >
+                Bookmarks (.html)
+              </button>
+            </div>
+          </section>
+        )}
 
         {hasCatalogData && (
           <section className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
