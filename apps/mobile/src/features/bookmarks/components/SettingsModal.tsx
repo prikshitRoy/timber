@@ -5,11 +5,19 @@
 
 import type { BackupExportFormat, BackupImportMode } from "@timber/core";
 import type { InstalledBrowser } from "@/features/browsers";
-import type { MobileThemeMode } from "@/features/theme";
+import {
+  BackgroundSettingsSection,
+  type MobileThemeMode,
+} from "@/features/theme";
 
 interface SettingsModalProps {
   themeMode: MobileThemeMode;
   onThemeModeChange: (mode: MobileThemeMode) => void;
+  backgroundImage: string | null;
+  isPickingBackground: boolean;
+  onPickBackgroundImage: () => void;
+  onApplyBackgroundUrl: (url: string) => boolean;
+  onClearBackgroundImage: () => void;
   installedBrowsers: InstalledBrowser[];
   systemDefaultBrowserLabel: string | null;
   preferredBrowserPackage: string | null;
@@ -36,6 +44,11 @@ const THEME_OPTIONS: { value: MobileThemeMode; label: string }[] = [
 export default function SettingsModal({
   themeMode,
   onThemeModeChange,
+  backgroundImage,
+  isPickingBackground,
+  onPickBackgroundImage,
+  onApplyBackgroundUrl,
+  onClearBackgroundImage,
   installedBrowsers,
   systemDefaultBrowserLabel,
   preferredBrowserPackage,
@@ -99,6 +112,14 @@ export default function SettingsModal({
               </button>
             ))}
           </div>
+
+          <BackgroundSettingsSection
+            backgroundImage={backgroundImage}
+            isPickingImage={isPickingBackground}
+            onPickImageFile={onPickBackgroundImage}
+            onApplyImageUrl={onApplyBackgroundUrl}
+            onClearBackgroundImage={onClearBackgroundImage}
+          />
         </section>
 
 

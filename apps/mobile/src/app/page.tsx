@@ -30,7 +30,13 @@ import {
   useMobileBrowsers,
   type InstalledBrowser,
 } from "@/features/browsers";
-import { useMobileTheme } from "@/features/theme";
+import {
+  buildCssBackgroundUrl,
+  hasNativeImageBridge,
+  pickMobileBackgroundImageNative,
+  processWebBackgroundImageFile,
+  useMobileTheme,
+} from "@/features/theme";
 
 // Tracks a pending destructive action awaiting explicit confirmation from the user.
 type PendingConfirmation =
@@ -61,10 +67,18 @@ async function readSelectedFileText(file: File): Promise<string> {
  */
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { themeMode, setThemeMode } = useMobileTheme();
+  const bgFileInputRef = useRef<HTMLInputElement>(null);
+  const {
+    themeMode,
+    setThemeMode,
+    backgroundImage,
+    setBackgroundImage,
+    clearBackgroundImage,
+  } = useMobileTheme();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [isPickingBackground, setIsPickingBackground] = useState(false);
 
 
   const [browserPickerBookmark, setBrowserPickerBookmark] =
@@ -365,8 +379,106 @@ export default function Home() {
     setPendingConfirm(null);
   }
 
+  /**
+   * Launch Android's native SAF image picker or fall back to <input type="file"> on desktop web dev.
+   */
+  async function handlePickBackgroundImage() {
+    if (!hasNativeImageBridge()) {
+      bgFileInputRef.current?.click();
+      return;
+    }
+
+    if (isPickingBackground) return;
+
+    setIsPickingBackground(true);
+    setError("");
+
+    try {
+      const outcome = await pickMobileBackgroundImageNative();
+      if (outcome.status === "cancelled") return;
+
+      setBackgroundImage(outcome.dataUrl);
+      setStatus("Custom background image applied.");
+    } catch (pickError) {
+      setError(
+        pickError instanceof Error
+          ? pickError.message
+          : "Failed to set background image."
+      );
+    } finally {
+      setIsPickingBackground(false);
+    }
+  }
+
+  /**
+   * Process a browser-selected background image file on desktop web dev.
+   */
+  async function handleBackgroundFileChange(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setIsPickingBackground(true);
+    setError("");
+
+    try {
+      const dataUrl = await processWebBackgroundImageFile(file);
+      setBackgroundImage(dataUrl);
+      setStatus("Custom background image applied.");
+    } catch (fileError) {
+      setError(
+        fileError instanceof Error
+          ? fileError.message
+          : "Failed to set background image."
+      );
+    } finally {
+      input.value = "";
+      setIsPickingBackground(false);
+    }
+  }
+
+  /**
+   * Validate and persist a user-pasted background image URL.
+   */
+  function handleApplyBackgroundUrl(url: string): boolean {
+    try {
+      setError("");
+      setBackgroundImage(url);
+      setStatus("Custom background image applied.");
+      return true;
+    } catch (urlError) {
+      setError(
+        urlError instanceof Error
+          ? urlError.message
+          : "Failed to apply background image URL."
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Remove the active custom background image and restore the solid theme.
+   */
+  function handleClearBackgroundImage() {
+    clearBackgroundImage();
+    setStatus("Background image removed.");
+  }
+
+  const backgroundLayerUrl = buildCssBackgroundUrl(backgroundImage);
+
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <>
+      {backgroundLayerUrl && (
+        <div
+          aria-hidden="true"
+          className="timber-bg-layer"
+          style={{ backgroundImage: backgroundLayerUrl }}
+        />
+      )}
+
+      <div className="timber-app-shell relative z-10 min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <MobileHeader
         bookmarkCount={bookmarks.length}
         folderCount={folders.length}
@@ -431,10 +543,23 @@ export default function Home() {
         onChange={handleFileChange}
       />
 
+      <input
+        ref={bgFileInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={handleBackgroundFileChange}
+      />
+
       {isSettingsOpen && (
         <SettingsModal
           themeMode={themeMode}
           onThemeModeChange={setThemeMode}
+          backgroundImage={backgroundImage}
+          isPickingBackground={isPickingBackground}
+          onPickBackgroundImage={() => void handlePickBackgroundImage()}
+          onApplyBackgroundUrl={handleApplyBackgroundUrl}
+          onClearBackgroundImage={handleClearBackgroundImage}
           installedBrowsers={installedBrowsers}
           systemDefaultBrowserLabel={systemDefaultBrowser?.label ?? null}
           preferredBrowserPackage={activePreferredPackage}
@@ -552,6 +677,7 @@ export default function Home() {
         onStartReorderFolder={handleStartReorderFolder}
       />
 
-    </div>
+      </div>
+    </>
   );
 }

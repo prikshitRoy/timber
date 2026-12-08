@@ -37,3 +37,70 @@
     );
   }
 }
+
+/* Full-viewport custom background layer with subtle contrast scrim for legibility. */
+.timber-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  pointer-events: none;
+}
+
+.timber-bg-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(250, 250, 250, 0.22);
+}
+
+html.dark .timber-bg-layer::after {
+  background: rgba(9, 9, 11, 0.42);
+}
+
+/* Frosted-glass surfaces activate only when a custom background image is set. */
+html[data-has-bg="true"] .timber-app-shell {
+  background-color: transparent;
+}
+
+html[data-has-bg="true"] .timber-glass-header {
+  background-color: rgba(250, 250, 250, 0.72);
+  border-color: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+html.dark[data-has-bg="true"] .timber-glass-header {
+  background-color: rgba(9, 9, 11, 0.62);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-has-bg="true"] .timber-glass-card {
+  background-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+html[data-has-bg="true"] .timber-glass-card:not(.border-teal-500) {
+  border-color: rgba(255, 255, 255, 0.58);
+}
+
+html.dark[data-has-bg="true"] .timber-glass-card {
+  background-color: rgba(24, 24, 27, 0.62);
+}
+
+html.dark[data-has-bg="true"] .timber-glass-card:not(.border-teal-500):not(.border-teal-400) {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-has-bg="true"] .timber-glass-subpanel {
+  background-color: rgba(244, 244, 245, 0.52);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+html.dark[data-has-bg="true"] .timber-glass-subpanel {
+  background-color: rgba(9, 9, 11, 0.42);
+  border-color: rgba(255, 255, 255, 0.1);
+}

@@ -91,7 +91,7 @@ export default function FolderItem({
   if (onDragStart) {
     return (
       <div
-        className={`flex select-none items-center gap-1 rounded-xl border bg-white py-2 pl-1.5 pr-3.5 transition dark:bg-zinc-900/60 ${
+        className={`timber-glass-card flex select-none items-center gap-1 rounded-xl border bg-white py-2 pl-1.5 pr-3.5 transition dark:bg-zinc-900/60 ${
           isDragging
             ? "scale-[1.01] border-teal-500 shadow-lg ring-2 ring-teal-500/30 dark:border-teal-400"
             : "border-zinc-200 shadow-sm dark:border-zinc-800 dark:shadow-none"
@@ -124,7 +124,7 @@ export default function FolderItem({
 
   return (
     <div
-      className={`rounded-xl border bg-white shadow-sm dark:bg-zinc-900/60 dark:shadow-none ${
+      className={`timber-glass-card rounded-xl border bg-white shadow-sm dark:bg-zinc-900/60 dark:shadow-none ${
         isReorderingChildren
           ? "border-teal-500/70 ring-1 ring-teal-500/20"
           : "border-zinc-200 dark:border-zinc-800"
@@ -183,7 +183,7 @@ export default function FolderItem({
       </div>
 
       {isOpen && (
-        <div className="flex flex-col gap-2 border-t border-zinc-200 bg-zinc-50/80 p-2.5 pl-4 dark:border-zinc-800/80 dark:bg-zinc-950/50">
+        <div className="timber-glass-subpanel flex flex-col gap-2 rounded-b-xl border-t border-zinc-200 bg-zinc-50/80 p-2.5 pl-4 dark:border-zinc-800/80 dark:bg-zinc-950/50">
           {isReorderingChildren && (
             <p className="px-1 text-xs font-medium text-teal-700 dark:text-teal-300">
               Drag ⋮⋮ handles to reorder items in this folder.

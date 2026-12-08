@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 class MainActivity : TauriActivity() {
   private var webViewRef: WebView? = null
   private val exportBridge = ExportBridge(this)
+  private val imagePickerBridge = ImagePickerBridge(this)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -22,6 +23,7 @@ class MainActivity : TauriActivity() {
   override fun onDestroy() {
     ShareStorage.setOnSaveQueuedListener(null)
     exportBridge.detachWebView()
+    imagePickerBridge.detachWebView()
     webViewRef = null
     super.onDestroy()
   }
@@ -30,9 +32,11 @@ class MainActivity : TauriActivity() {
     super.onWebViewCreate(webView)
     webViewRef = webView
     exportBridge.attachWebView(webView)
+    imagePickerBridge.attachWebView(webView)
     webView.addJavascriptInterface(TimberShareBridge(), "TimberAndroidShare")
     webView.addJavascriptInterface(BrowserBridge(this), "TimberAndroidBrowser")
     webView.addJavascriptInterface(exportBridge, "TimberAndroidExport")
+    webView.addJavascriptInterface(imagePickerBridge, "TimberAndroidImage")
   }
 
   private fun notifyWebViewOfPendingSaves() {

@@ -35,7 +35,7 @@ onCopyUrl,
   if (onDragStart) {
     return (
       <div
-        className={`flex select-none items-center gap-1 rounded-xl border bg-white py-2 pl-1.5 pr-3.5 transition dark:bg-zinc-900/90 ${
+        className={`timber-glass-card flex select-none items-center gap-1 rounded-xl border bg-white py-2 pl-1.5 pr-3.5 transition dark:bg-zinc-900/90 ${
           isDragging
             ? "scale-[1.01] border-teal-500 shadow-lg ring-2 ring-teal-500/30 dark:border-teal-400"
             : "border-zinc-200 shadow-sm dark:border-zinc-800/90 dark:shadow-none"
@@ -60,7 +60,7 @@ onCopyUrl,
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800/90 dark:bg-zinc-900/90 dark:shadow-none">
+    <div className="timber-glass-card rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800/90 dark:bg-zinc-900/90 dark:shadow-none">
       <div className="flex items-center">
         <button
           type="button"

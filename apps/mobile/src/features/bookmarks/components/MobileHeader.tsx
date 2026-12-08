@@ -39,7 +39,7 @@ onCreateFolder,
     canReorderRoot && !isEditingRootLayout && query.trim().length === 0;
 
   return (
-    <header className="safe-header-top sticky top-0 z-20 border-b border-zinc-200 bg-zinc-50/95 px-4 pb-3 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
+    <header className="safe-header-top timber-glass-header sticky top-0 z-20 border-b border-zinc-200 bg-zinc-50/95 px-4 pb-3 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
