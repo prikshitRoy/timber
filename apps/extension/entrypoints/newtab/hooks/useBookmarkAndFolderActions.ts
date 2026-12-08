@@ -6,12 +6,14 @@
 import { bookmarkRepository } from "../../../src/shared/bookmarks/bookmark-repository";
 import {
   countBookmarkInstances,
+  type Bookmark,
   type BookmarkInstanceTarget,
   type BookmarkPage,
 } from "@timber/core";
 import type { DeletingBookmarkState } from "../types";
 
 interface UseBookmarkAndFolderActionsParams {
+  bookmarks: Bookmark[];
   folders: BookmarkPage[];
   rootBookmarkIds: string[];
   loadCatalog: () => Promise<void>;
@@ -30,6 +32,7 @@ export function useBookmarkAndFolderActions({
   setStatus,
   setError,
   onOpenDuplicateDeleteModal,
+  bookmarks
 }: UseBookmarkAndFolderActionsParams) {
   /**
    * Delete a bookmark: opens the 2-option modal if duplicates exist, or confirms single deletion otherwise.
@@ -42,7 +45,8 @@ export function useBookmarkAndFolderActions({
     const instanceCount = countBookmarkInstances(
       bookmarkId,
       folders,
-      rootBookmarkIds
+      rootBookmarkIds,
+      bookmarks
     );
 
     if (instanceCount > 1) {
@@ -95,7 +99,7 @@ export function useBookmarkAndFolderActions({
    */
   async function handleConfirmDeleteAllDuplicates(bookmarkId: string) {
     try {
-      await bookmarkRepository.deleteBookmark(bookmarkId);
+      await bookmarkRepository.deleteAllBookmarksWithSameUrl(bookmarkId);
       await loadCatalog();
       setStatus("Deleted all duplicate instances of link.");
     } catch (error) {
@@ -313,8 +317,9 @@ export function useBookmarkAndFolderActions({
   }
 
   /**
-   * Delete selected bookmarks from a folder and optionally delete the folder itself.
-   */
+     * Delete selected bookmark instances from a folder (leaving copies in other folders/root intact)
+     * and optionally delete the folder itself.
+     */
   async function handleDeleteFolderLinks(
     folderId: string,
     bookmarkIds: string[],
@@ -322,7 +327,12 @@ export function useBookmarkAndFolderActions({
     onFolderDeleted: () => void
   ) {
     try {
-      await bookmarkRepository.deleteBookmarks(bookmarkIds);
+      for (const id of bookmarkIds) {
+        await bookmarkRepository.deleteBookmarkInstance(id, {
+          kind: "folder",
+          folderId,
+        });
+      }
 
       if (alsoDeleteFolder) {
         await bookmarkRepository.deletePage(folderId);
@@ -340,12 +350,11 @@ export function useBookmarkAndFolderActions({
   /**
    * Copy multiple newline-separated URLs to the system clipboard.
    */
-    async function handleCopyFolderLinks(urls: string[]) {
+  async function handleCopyFolderLinks(urls: string[]) {
     try {
       await navigator.clipboard.writeText(urls.join("\n"));
       setStatus(
-        `${urls.length} link${
-          urls.length === 1 ? "" : "s"
+        `${urls.length} link${urls.length === 1 ? "" : "s"
         } copied to clipboard.`
       );
     } catch {

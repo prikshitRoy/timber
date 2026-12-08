@@ -65,7 +65,7 @@ export function renamePageInState(
 }
 
 /**
- * Add a bookmark reference to a custom folder page if not already present.
+ * clone the bookmark whenever it is already placed in another folder or pinned to root so "Add to folder" never re-links two folders to one Bookmark
  */
 export function addBookmarkToPageInState(
   state: TimberState,
@@ -73,21 +73,44 @@ export function addBookmarkToPageInState(
   bookmarkId: string
 ): void {
   const page = state.pages.find((item) => item.id === pageId);
-  const bookmarkExists = state.bookmarks.some((item) => item.id === bookmarkId);
+  const bookmark = state.bookmarks.find((item) => item.id === bookmarkId);
 
   if (!page || page.type !== "custom") {
     throw new Error("Custom page not found.");
   }
-
-  if (!bookmarkExists) {
+  if (!bookmark) {
     throw new Error("Bookmark not found.");
   }
 
   page.bookmarkIds ??= [];
-  if (!page.bookmarkIds.includes(bookmarkId)) {
-    page.bookmarkIds.push(bookmarkId);
+  if (page.bookmarkIds.includes(bookmarkId)) {
+    return;
   }
 
+  const isInAnotherFolder = state.pages.some(
+    (other) =>
+      other.type === "custom" &&
+      other.id !== pageId &&
+      Boolean(other.bookmarkIds?.includes(bookmarkId))
+  );
+  const isPinnedToRoot = Boolean(state.rootBookmarkIds?.includes(bookmarkId));
+
+  let idToInsert = bookmarkId;
+  if (isInAnotherFolder || isPinnedToRoot) {
+    const timestamp = now();
+    const cloned: Bookmark = {
+      id: createId(),
+      url: bookmark.url,
+      normalizedUrl: bookmark.normalizedUrl,
+      title: bookmark.title,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    state.bookmarks.push(cloned);
+    idToInsert = cloned.id;
+  }
+
+  page.bookmarkIds.push(idToInsert);
   page.updatedAt = now();
 }
 
@@ -154,7 +177,7 @@ function collectFolderSubtreeIds(
 }
 
 /**
- * Delete a custom folder, all nested sub-folders, and all bookmarks contained inside them.
+ * Delete a custom folder, all nested sub-folders, and only bookmarks not referenced elsewhere.
  */
 export function deletePageInState(state: TimberState, pageId: string): void {
   const page = state.pages.find((item) => item.id === pageId);
@@ -163,40 +186,53 @@ export function deletePageInState(state: TimberState, pageId: string): void {
   }
 
   const toDelete = collectFolderSubtreeIds(state, pageId);
-  const bookmarkIdsToDelete = new Set<string>();
+  const candidateBookmarkIds = new Set<string>();
 
   for (const deletedId of toDelete) {
     const deletedPage = state.pages.find((item) => item.id === deletedId);
     for (const id of deletedPage?.bookmarkIds ?? []) {
-      bookmarkIdsToDelete.add(id);
+      candidateBookmarkIds.add(id);
     }
   }
 
-  state.bookmarks = state.bookmarks.filter(
-    (item) => !bookmarkIdsToDelete.has(item.id)
-  );
-  state.bookmarkSources = state.bookmarkSources.filter(
-    (item) => !bookmarkIdsToDelete.has(item.bookmarkId)
-  );
-  if (state.rootBookmarkIds) {
-    state.rootBookmarkIds = state.rootBookmarkIds.filter(
-      (id) => !bookmarkIdsToDelete.has(id)
+  // 1. Remove the deleted folder subtree first
+  state.pages = state.pages.filter((item) => !toDelete.has(item.id));
+
+  // 2. Collect every bookmark ID still referenced by root or surviving custom folders
+  const stillReferencedIds = new Set<string>(state.rootBookmarkIds ?? []);
+  for (const surviving of state.pages) {
+    if (surviving.type === "custom") {
+      for (const id of surviving.bookmarkIds ?? []) {
+        stillReferencedIds.add(id);
+      }
+    }
+  }
+
+  // 3. Only garbage-collect bookmarks that are no longer referenced anywhere else
+  const orphanedIds = new Set<string>();
+  for (const id of candidateBookmarkIds) {
+    if (!stillReferencedIds.has(id)) {
+      orphanedIds.add(id);
+    }
+  }
+
+  if (orphanedIds.size > 0) {
+    state.bookmarks = state.bookmarks.filter(
+      (item) => !orphanedIds.has(item.id)
+    );
+    state.bookmarkSources = state.bookmarkSources.filter(
+      (item) => !orphanedIds.has(item.bookmarkId)
     );
   }
 
-  state.pages = state.pages.filter((item) => !toDelete.has(item.id));
-
-  // Scrub references to deleted bookmarks from any surviving folders.
-  const timestamp = now();
-  for (const remaining of state.pages) {
-    if (remaining.type === "custom" && remaining.bookmarkIds) {
-      const filtered = remaining.bookmarkIds.filter(
-        (id) => !bookmarkIdsToDelete.has(id)
+  // 4. Clean up parent folder's childOrder entry for the deleted subfolder
+  if (page.parentId) {
+    const parent = state.pages.find((item) => item.id === page.parentId);
+    if (parent?.childOrder) {
+      parent.childOrder = parent.childOrder.filter(
+        (key) => key !== `sf:${pageId}`
       );
-      if (filtered.length !== remaining.bookmarkIds.length) {
-        remaining.bookmarkIds = filtered;
-        remaining.updatedAt = timestamp;
-      }
+      parent.updatedAt = now();
     }
   }
 

@@ -46,6 +46,7 @@ import {
   loadState,
   saveState,
 } from "@/src/shared/storage/timber-storage";
+import { deleteAllBookmarksWithSameUrlInState, splitSharedBookmarkInstancesInState } from "../../../../../packages/core/src/bookmarks/operations/bookmark-instances";
 
 /**
  * Provides serialized async CRUD, folder, sync, and backup operations over persisted TimberState.
@@ -84,14 +85,25 @@ class BookmarkRepository {
    */
   private async ensureFoldersMigrated(): Promise<void> {
     const snapshot = await loadState();
-    if (!snapshot || snapshot.foldersMigrated) {
+    if (!snapshot) {
+      return;
+    }
+
+    const needsFolderMigration = !snapshot.foldersMigrated;
+    const needsInstanceSplit = splitSharedBookmarkInstancesInState(
+      structuredClone(snapshot)
+    );
+
+    if (!needsFolderMigration && !needsInstanceSplit) {
       return;
     }
 
     await this.mutate((state) => {
-      if (state.foldersMigrated) return;
-      migrateFoldersFromPaths(state);
-      state.foldersMigrated = true;
+      if (!state.foldersMigrated) {
+        migrateFoldersFromPaths(state);
+        state.foldersMigrated = true;
+      }
+      splitSharedBookmarkInstancesInState(state);
     });
   }
 
@@ -428,6 +440,12 @@ class BookmarkRepository {
    */
   async mergeBackup(imported: TimberState): Promise<MergeSummary> {
     return this.mutate((state) => mergeBackupIntoState(state, imported));
+  }
+
+  async deleteAllBookmarksWithSameUrl(bookmarkId: string): Promise<void> {
+    await this.mutate((state) =>
+      deleteAllBookmarksWithSameUrlInState(state, bookmarkId)
+    );
   }
 }
 

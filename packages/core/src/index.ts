@@ -80,7 +80,9 @@ export {
 export {
   countBookmarkInstances,
   countBookmarkInstancesInState,
+  deleteAllBookmarksWithSameUrlInState,
   deleteBookmarkInstanceInState,
+  splitSharedBookmarkInstancesInState,
   type BookmarkInstanceTarget,
 } from "./bookmarks/operations/bookmark-instances.ts";
 

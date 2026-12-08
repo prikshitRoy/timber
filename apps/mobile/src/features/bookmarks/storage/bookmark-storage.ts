@@ -5,6 +5,7 @@
 import {
   createBackup,
   parseBackup,
+  splitSharedBookmarkInstancesInState,
   type TimberState,
 } from "@timber/core";
 
@@ -26,7 +27,11 @@ export function loadMobileState(): TimberState | null {
       createBackup(parsed as TimberState)
     );
 
-    return parseBackup(envelopeJson).state;
+    const state = parseBackup(envelopeJson).state;
+    if (splitSharedBookmarkInstancesInState(state)) {
+      saveMobileState(state);
+    }
+    return state;
   } catch {
     return null;
   }

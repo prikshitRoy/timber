@@ -116,15 +116,22 @@ Defined in [apps/extension/wxt.config.ts](./apps/extension/wxt.config.ts):
 yarn workspace @timber/mobile tauri android init
 ```
 
-2. On your Android device (connected to the same Wi-Fi network as your PC), enable **Developer options** and turn on **Wireless debugging**.
-3. Connect your PC to the device using the IP address and port shown on the phone's **Wireless debugging** screen, then verify it is detected:
+2. On your Android device (connected to the same Wi-Fi network as your PC), enable **Developer options**, tap **Wireless debugging**, and turn it on.
+   - **First-time pairing only:** Tap **Pair device with pairing code** to display a temporary **IP address & Port** and a **6-digit Wi-Fi pairing code**, then pair from your PC (keep the popup open until pairing succeeds):
 
 ```bash
-# Connect over Wi-Fi (replace with your phone's IP:port)
-adb connect 192.168.xxx.xx:xxxxx
+# Pair once using the IP:port from the "Pair with device" popup
+adb pair 192.168.xxx.xx:yyyyy
+# Enter the 6-digit Wi-Fi pairing code when prompted (or pass it at the end: adb pair 192.168.xxx.xx:yyyyy 123456)
+```
 
-# Confirm the device appears with status "device"
-adb devices
+3. Connect your PC using the main **IP address & Port** shown on the **Wireless debugging** screen (note that this port differs from the pairing port), then verify the device is detected:
+
+```bash
+# Connect over Wi-Fi (replace with the main Wireless debugging IP:port)
+adb pair 192.168.xxx.xx:yyyyy                  # one-time Wireless Debugging pair (pairing port + 6-digit code)
+adb connect 192.168.xxx.xx:xxxxx               # connect Android device over Wireless Debugging
+adb devices                                    # verify device is connected with status "device"
 ```
 
 4. Tunnel port `3000` from the Android device to your PC so the Tauri WebView can load the local Next.js dev server (`127.0.0.1:3000`):
@@ -286,10 +293,11 @@ yarn workspace @timber/extension compile
 3. **Changing the Android App (`@timber/mobile`):**
    - Put Next.js UI components, `localStorage` persistence, and Tauri native plugin calls inside `apps/mobile/src/`.
    - Import backup parsing and layout helpers from `@timber/core`.
-   - Verify TypeScript types and Next.js static export with:
+   - Verify TypeScript types, unit tests, and Next.js static export with:
 
 ```bash
 yarn workspace @timber/mobile compile
+yarn workspace @timber/mobile test
 yarn workspace @timber/mobile next-build
 ```
 
@@ -338,8 +346,8 @@ Timber/
 | `yarn install`         | Install dependencies across all workspaces and link `@timber/core`                            |
 | `yarn watch`           | Watch all packages and run type-checks + unit tests on save (`node scripts/watch-verify.mjs`) |
 | `yarn typecheck`       | Run `tsc --noEmit` across `@timber/core`, `@timber/extension`, and `@timber/mobile`           |
-| `yarn test`            | Run `@timber/core` unit test suites                                                           |
-| `yarn test:watch`      | Run `@timber/core` unit tests in continuous watch mode                                        |
+| `yarn test`            | Run `@timber/core` and `@timber/mobile` unit test suites                                      |
+| `yarn test:watch`      | Run `@timber/core` and `@timber/mobile` unit tests in continuous watch mode                   |
 | `yarn dev:extension`   | Start WXT development server for Chrome MV3                                                   |
 | `yarn build:extension` | Build production Chrome MV3 extension bundle                                                  |
 | `yarn android:reverse` | Forward Android device port `3000` to PC (`adb reverse tcp:3000 tcp:3000`) |
@@ -360,33 +368,27 @@ Timber/
 | `@timber/extension` | `yarn workspace @timber/extension build:firefox` | Build production Firefox extension                                           |
 | `@timber/extension` | `yarn workspace @timber/extension zip`           | Package Chrome MV3 and Firefox extension `.zip` archives                     |
 | `@timber/mobile`    | `yarn workspace @timber/mobile compile`          | Type-check the Next.js mobile app (`tsc --noEmit`)                           |
+| `@timber/mobile`    | `yarn workspace @timber/mobile test`             | Run `@timber/mobile` unit tests (`src/**/*.test.ts`)                         |
 | `@timber/mobile`    | `yarn workspace @timber/mobile next-start`       | Start Next.js frontend dev server on port 3000                               |
 | `@timber/mobile` | `yarn workspace @timber/mobile next-build` | Build static Next.js frontend export to `apps/mobile/out` |
 | `@timber/mobile` | `yarn workspace @timber/mobile android:reverse` | Tunnel device port `3000` over ADB (`adb reverse tcp:3000 tcp:3000`) |
 | `@timber/mobile` | `yarn workspace @timber/mobile android:dev` | Run Tauri Android dev build bound to `127.0.0.1` |
-| `@timber/mobile` | `yarn workspace @timber/mobile tauri` | Run Tauri CLI commands for `@timber/mobile` |                            |
+| `@timber/mobile`    | `yarn workspace @timber/mobile tauri`            | Run Tauri CLI commands for `@timber/mobile`                                  |
 
 ## Testing
 
-All pure domain, URL normalization, layout, ordering, and backup parsing tests live in `packages/core/src/**/*.test.ts` and use Node's built-in test runner (`node:test` and `node:assert/strict`).
+All pure domain, URL normalization, sync, layout, ordering, backup, and mobile state tests live in `packages/core/src/**/*.test.ts` and `apps/mobile/src/**/*.test.ts` and use Node's built-in test runner (`node:test` and `node:assert/strict`).
 
 ```bash
-# Run all unit tests once
+# Run all unit tests once (@timber/core + @timber/mobile)
 yarn test
 
-# Or run directly inside the @timber/core workspace
-yarn workspace @timber/core test
-
-# Run unit tests in watch mode
+# Run unit tests in continuous watch mode (@timber/core + @timber/mobile)
 yarn test:watch
 
-# Run mobile pure-logic unit tests
-node --experimental-strip-types --test \
-  apps/mobile/src/features/browsers/browser-resolver.test.ts \
-  apps/mobile/src/features/bookmarks/state/mobile-mutations.test.ts \
-  apps/mobile/src/features/bookmarks/state/folder-options.test.ts \
-  apps/mobile/src/features/bookmarks/state/pending-share-saves.test.ts \
-  apps/mobile/src/features/bookmarks/state/bookmark-item-mutations.test.ts
+# Run a single workspace's test suite
+yarn workspace @timber/core test
+yarn workspace @timber/mobile test
 ```
 
 

@@ -16,6 +16,7 @@ interface AddToFolderModalProps {
     newFolderName?: string
   ) => boolean;
   onClose: () => void;
+  bookmarksById: Map<string, Bookmark>
 }
 
 /**
@@ -26,17 +27,23 @@ export default function AddToFolderModal({
   folders,
   onAddToFolder,
   onClose,
+  bookmarksById
 }: AddToFolderModalProps) {
   const folderOptions = useMemo(() => buildFolderOptions(folders), [folders]);
   const existingFolderIds = useMemo(
-    () =>
-      new Set(
-        folders
-          .filter((folder) => folder.bookmarkIds?.includes(bookmark.id))
-          .map((folder) => folder.id)
-      ),
-    [folders, bookmark.id]
-  );
+  () =>
+    new Set(
+      folders
+        .filter((folder) =>
+          folder.bookmarkIds?.some(
+            (id) =>
+              bookmarksById.get(id)?.normalizedUrl === bookmark.normalizedUrl
+          )
+        )
+        .map((folder) => folder.id)
+    ),
+  [folders, bookmarksById, bookmark.normalizedUrl]
+);
 
   const [creatingFolder, setCreatingFolder] = useState(
     folderOptions.length === 0

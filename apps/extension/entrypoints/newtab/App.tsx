@@ -62,6 +62,7 @@ function App() {
     useState<DeletingBookmarkState | null>(null);
 
   const actions = useBookmarkAndFolderActions({
+    bookmarks,
     folders,
     rootBookmarkIds,
     loadCatalog,

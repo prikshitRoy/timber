@@ -94,7 +94,7 @@ describe("editBookmarkInMobileState", () => {
 });
 
 describe("addExistingBookmarkToFolderInMobileState", () => {
-    it("files an existing bookmark into an existing custom folder", () => {
+    it("files an existing root bookmark into an existing custom folder as an independent copy", () => {
         // Arrange
         const { nextState: withLink, bookmark } = addLinkToMobileState(null, {
             url: "https://example.com",
@@ -114,10 +114,16 @@ describe("addExistingBookmarkToFolderInMobileState", () => {
         // Assert
         assert.equal(folderName, "Reading");
         const targetFolder = nextState.pages.find((page) => page.id === folder.id);
-        assert.deepEqual(targetFolder?.bookmarkIds, [bookmark.id]);
+        const filedId = targetFolder?.bookmarkIds?.[0];
+        assert.ok(filedId);
+        assert.notEqual(filedId, bookmark.id);
+        assert.equal(
+            nextState.bookmarks.find((item) => item.id === filedId)?.url,
+            bookmark.url
+        );
     });
 
-    it("creates a new folder and files the bookmark inside it", () => {
+    it("creates a new folder and files the bookmark inside it as an independent copy", () => {
         // Arrange
         const { nextState: withLink, bookmark } = addLinkToMobileState(null, {
             url: "https://example.com",
@@ -135,7 +141,13 @@ describe("addExistingBookmarkToFolderInMobileState", () => {
         const created = nextState.pages.find(
             (page) => page.type === "custom" && page.name === "Favorites"
         );
-        assert.deepEqual(created?.bookmarkIds, [bookmark.id]);
+        const filedId = created?.bookmarkIds?.[0];
+        assert.ok(filedId);
+        assert.notEqual(filedId, bookmark.id);
+        assert.equal(
+            nextState.bookmarks.find((item) => item.id === filedId)?.url,
+            bookmark.url
+        );
     });
 
     it("throws when neither folderId nor newFolderName is provided", () => {
@@ -196,11 +208,14 @@ describe("deleteBookmarkInstanceInMobileState and deleteBookmarkAllInMobileState
             bookmarkId: bookmark.id,
             folderId: folder.id,
         });
+        const folderBookmarkId = s3.pages.find((page) => page.id === folder.id)
+            ?.bookmarkIds?.[0];
+        assert.ok(folderBookmarkId);
 
         // Act
         const { nextState } = deleteBookmarkInstanceInMobileState(
             s3,
-            bookmark.id,
+            folderBookmarkId,
             { kind: "folder", folderId: folder.id }
         );
 
@@ -233,5 +248,42 @@ describe("deleteBookmarkInstanceInMobileState and deleteBookmarkAllInMobileState
         assert.deepEqual(savedFolder?.bookmarkIds, []);
         assert.deepEqual(nextState.rootBookmarkIds, []);
         assert.equal(nextState.bookmarks.length, 0);
+    });
+
+    it("edits a folder copy's title and URL without modifying the root copy", () => {
+        const { nextState: s1, bookmark: rootCopy } = addLinkToMobileState(null, {
+            url: "https://shared.example.com",
+            title: "Root Title",
+        });
+        const { nextState: s2, folder } = createFolderInMobileState(s1, {
+            name: "Reading",
+        });
+        const { nextState: s3 } = addExistingBookmarkToFolderInMobileState(s2, {
+            bookmarkId: rootCopy.id,
+            folderId: folder.id,
+        });
+
+        const folderCopyId = s3.pages.find((p) => p.id === folder.id)
+            ?.bookmarkIds?.[0];
+        assert.ok(folderCopyId);
+
+        const { nextState: s4 } = editBookmarkInMobileState(s3, {
+            bookmarkId: folderCopyId,
+            title: "Folder Only Title",
+            url: "https://shared.example.com/article",
+        });
+
+        assert.equal(
+            s4.bookmarks.find((b) => b.id === rootCopy.id)?.title,
+            "Root Title"
+        );
+        assert.equal(
+            s4.bookmarks.find((b) => b.id === rootCopy.id)?.url,
+            "https://shared.example.com"
+        );
+        assert.equal(
+            s4.bookmarks.find((b) => b.id === folderCopyId)?.title,
+            "Folder Only Title"
+        );
     });
 });

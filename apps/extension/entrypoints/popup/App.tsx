@@ -82,18 +82,16 @@ function buildFolderOptions(pages: BookmarkPage[]): FolderOption[] {
   return options;
 }
 
-function findMatchingBookmark(
+function findMatchingBookmarks(
   bookmarks: Bookmark[],
   tabUrl: string
-): Bookmark | null {
+): Bookmark[] {
   const target = normalizeForMatch(tabUrl);
-  return (
-    bookmarks.find(
-      (bookmark) =>
-        bookmark.url === tabUrl ||
-        normalizeForMatch(bookmark.normalizedUrl) === target ||
-        normalizeForMatch(bookmark.url) === target
-    ) ?? null
+  return bookmarks.filter(
+    (bookmark) =>
+      bookmark.url === tabUrl ||
+      normalizeForMatch(bookmark.normalizedUrl) === target ||
+      normalizeForMatch(bookmark.url) === target
   );
 }
 
@@ -117,34 +115,53 @@ export default function App() {
     [state]
   );
 
-  const existingBookmark = useMemo(
+const matchingBookmarks = useMemo(
     () =>
-      state && tabUrl ? findMatchingBookmark(state.bookmarks, tabUrl) : null,
+      state && tabUrl ? findMatchingBookmarks(state.bookmarks, tabUrl) : [],
     [state, tabUrl]
   );
 
   const assignedFolders = useMemo(() => {
-    if (!state || !existingBookmark) return [];
+    if (!state || matchingBookmarks.length === 0) return [];
+    const matchingIds = new Set(matchingBookmarks.map((item) => item.id));
     const labelById = new Map(folderOptions.map((opt) => [opt.id, opt.label]));
-    return state.pages
-      .filter(
-        (page) =>
-          page.type === "custom" &&
-          page.bookmarkIds?.includes(existingBookmark.id)
-      )
-      .map((page) => ({
-        id: page.id,
-        label: labelById.get(page.id) ?? page.name,
-      }));
-  }, [state, existingBookmark, folderOptions]);
+    const results: { id: string; label: string; bookmarkId: string }[] = [];
 
-  const isOnRoot = useMemo(() => {
-    if (!state || !existingBookmark) return false;
+    for (const page of state.pages) {
+      if (page.type !== "custom") continue;
+      const bookmarkId = page.bookmarkIds?.find((id) => matchingIds.has(id));
+      if (bookmarkId) {
+        results.push({
+          id: page.id,
+          label: labelById.get(page.id) ?? page.name,
+          bookmarkId,
+        });
+      }
+    }
+
+    return results;
+  }, [state, matchingBookmarks, folderOptions]);
+
+  const rootMatchingBookmark = useMemo(() => {
+    if (!state || matchingBookmarks.length === 0) return null;
+
+    const folderedIds = new Set<string>();
+    for (const page of state.pages) {
+      if (page.type === "custom") {
+        for (const id of page.bookmarkIds ?? []) folderedIds.add(id);
+      }
+    }
+    const rootIds = new Set(state.rootBookmarkIds ?? []);
+
     return (
-      Boolean(state.rootBookmarkIds?.includes(existingBookmark.id)) ||
-      assignedFolders.length === 0
+      matchingBookmarks.find(
+        (item) => rootIds.has(item.id) || !folderedIds.has(item.id)
+      ) ?? null
     );
-  }, [state, existingBookmark, assignedFolders.length]);
+  }, [state, matchingBookmarks]);
+
+  const isOnRoot = Boolean(rootMatchingBookmark);
+  const hasSavedCopy = matchingBookmarks.length > 0;
 
   useEffect(() => {
     let isCancelled = false;
@@ -174,10 +191,10 @@ export default function App() {
         setState(timberState);
         setTabUrl(activeUrl);
 
-        const match = activeUrl
-          ? findMatchingBookmark(timberState.bookmarks, activeUrl)
-          : null;
-        setTitle(match?.title || activeTitle || activeUrl);
+        const matches = activeUrl
+          ? findMatchingBookmarks(timberState.bookmarks, activeUrl)
+          : [];
+        setTitle(matches[0]?.title || activeTitle || activeUrl);
       } catch (err) {
         if (!isCancelled) {
           setError(
@@ -226,22 +243,15 @@ export default function App() {
         setNewFolderName("");
       }
 
-      if (existingBookmark) {
-        if (existingBookmark.title !== cleanTitle) {
-          await bookmarkRepository.updateBookmark(existingBookmark.id, {
-            title: cleanTitle,
-          });
-        }
+      const existingInTarget = folderIdToAssign
+        ? assignedFolders.find((folder) => folder.id === folderIdToAssign)
+            ?.bookmarkId
+        : rootMatchingBookmark?.id;
 
-        if (folderIdToAssign) {
-          await bookmarkRepository.addBookmarkToPage(
-            folderIdToAssign,
-            existingBookmark.id
-          );
-        } else {
-          await bookmarkRepository.addBookmarkToRoot(existingBookmark.id);
-        }
-
+      if (existingInTarget) {
+        await bookmarkRepository.updateBookmark(existingInTarget, {
+          title: cleanTitle,
+        });
         await refreshState();
         setStatus("Updated in Timber.");
       } else {
@@ -269,17 +279,16 @@ export default function App() {
     }
   }
 
-  async function handleRemoveFromFolder(folderId: string) {
-    if (!existingBookmark) return;
+  async function handleRemoveFromFolder(folderId: string, bookmarkId: string) {
     setSaving(true);
     setError("");
     setStatus("");
 
     try {
-      await bookmarkRepository.removeBookmarkFromPage(
+      await bookmarkRepository.deleteBookmarkInstance(bookmarkId, {
+        kind: "folder",
         folderId,
-        existingBookmark.id
-      );
+      });
       await refreshState();
       setStatus("Removed from folder.");
     } catch (err) {
@@ -292,13 +301,14 @@ export default function App() {
   }
 
   async function handleDeleteBookmark() {
-    if (!existingBookmark) return;
+    const firstMatch = matchingBookmarks[0];
+    if (!firstMatch) return;
     setSaving(true);
     setError("");
     setStatus("");
 
     try {
-      await bookmarkRepository.deleteBookmark(existingBookmark.id);
+      await bookmarkRepository.deleteAllBookmarksWithSameUrl(firstMatch.id);
       await refreshState();
       setStatus("Removed from Timber.");
     } catch (err) {
@@ -351,7 +361,7 @@ export default function App() {
         </section>
       ) : (
         <form className="popup-form" onSubmit={(e) => void handleSave(e)}>
-          {existingBookmark && (
+          {hasSavedCopy && (
             <div className="popup-saved-banner">
               <span className="popup-badge">Saved in Timber</span>
               <div className="popup-chips">
@@ -364,7 +374,12 @@ export default function App() {
                       className="popup-chip-remove"
                       title={`Remove from ${folder.label}`}
                       disabled={saving}
-                      onClick={() => void handleRemoveFromFolder(folder.id)}
+                      onClick={() =>
+                        void handleRemoveFromFolder(
+                          folder.id,
+                          folder.bookmarkId
+                        )
+                      }
                     >
                       ×
                     </button>
@@ -396,7 +411,7 @@ export default function App() {
           <div className="popup-field">
             <div className="popup-label-row">
               <label htmlFor="popup-folder-select" className="popup-label">
-                {existingBookmark ? "Add to Folder" : "Save to"}
+                {hasSavedCopy ? "Add to Folder" : "Save to"}
               </label>
               <button
                 type="button"
@@ -448,19 +463,19 @@ export default function App() {
             >
               {saving
                 ? "Saving…"
-                : existingBookmark
+                : hasSavedCopy
                   ? "Save Changes"
                   : "Save to Timber"}
             </button>
 
-            {existingBookmark && (
+            {hasSavedCopy && (
               <button
                 type="button"
                 className="popup-btn-danger"
                 disabled={saving}
                 onClick={() => void handleDeleteBookmark()}
               >
-                Remove
+                {matchingBookmarks.length > 1 ? "Remove All" : "Remove"}
               </button>
             )}
           </div>

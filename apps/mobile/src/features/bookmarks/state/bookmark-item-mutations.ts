@@ -15,6 +15,7 @@ import {
     type TimberState,
 } from "@timber/core";
 import { cloneOrCreateMobileState } from "./mobile-mutations.ts";
+import { deleteAllBookmarksWithSameUrlInState } from "../../../../../../packages/core/src/bookmarks/operations/bookmark-instances.ts";
 
 // Identifies where the user triggered a bookmark action on mobile.
 export type BookmarkActionLocation =
@@ -140,7 +141,7 @@ export function deleteBookmarkInstanceInMobileState(
 }
 
 /**
- * Delete a bookmark and all of its instances across root and every custom folder.
+ * Add description
  */
 export function deleteBookmarkAllInMobileState(
     state: TimberState | null,
@@ -151,6 +152,6 @@ export function deleteBookmarkAllInMobileState(
     }
 
     const nextState = cloneOrCreateMobileState(state);
-    deleteBookmarksInState(nextState, [bookmarkId]);
+    deleteAllBookmarksWithSameUrlInState(nextState, bookmarkId);
     return { nextState };
 }

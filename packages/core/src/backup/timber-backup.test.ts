@@ -17,7 +17,7 @@ import {
 } from "./timber-backup.ts";
 
 describe("parseBackup", () => {
-  it("parses a valid backup, collapses duplicate URLs, and counts skipped invalid URLs", () => {
+  it("parses a valid backup, preserves independent duplicate-URL instances, and counts skipped invalid URLs", () => {
     // Arrange
     const rawState = createEmptyTestState();
     rawState.bookmarks = [
@@ -29,7 +29,7 @@ describe("parseBackup", () => {
       createTestBookmark({
         id: "b-2",
         url: "https://EXAMPLE.com/",
-        title: "Duplicate",
+        title: "Second",
       }),
       {
         id: "b-invalid",
@@ -44,7 +44,12 @@ describe("parseBackup", () => {
       createTestFolder({
         id: "f-1",
         name: "Reading",
-        bookmarkIds: ["b-1", "b-2", "b-invalid"],
+        bookmarkIds: ["b-1", "b-invalid"],
+      }),
+      createTestFolder({
+        id: "f-2",
+        name: "Work",
+        bookmarkIds: ["b-2"],
       })
     );
 
@@ -55,11 +60,19 @@ describe("parseBackup", () => {
 
     // Assert
     assert.equal(parsed.skippedBookmarks, 1);
-    assert.equal(parsed.state.bookmarks.length, 1);
-    assert.equal(parsed.state.bookmarks[0]?.id, "b-1");
+    assert.equal(parsed.state.bookmarks.length, 2);
+    assert.deepEqual(
+      parsed.state.bookmarks.map((b) => [b.id, b.title]),
+      [
+        ["b-1", "First"],
+        ["b-2", "Second"],
+      ]
+    );
 
     const readingFolder = parsed.state.pages.find((page) => page.id === "f-1");
+    const workFolder = parsed.state.pages.find((page) => page.id === "f-2");
     assert.deepEqual(readingFolder?.bookmarkIds, ["b-1"]);
+    assert.deepEqual(workFolder?.bookmarkIds, ["b-2"]);
   });
 
   it("throws a clear error when the input is not a valid Timber backup envelope", () => {
@@ -202,5 +215,94 @@ describe("mergeBackupIntoState", () => {
     const mergedBookmark = target.bookmarks[0];
     assert.ok(mergedBookmark);
     assert.deepEqual(target.rootBookmarkIds, [mergedBookmark.id]);
+  });
+
+  it("auto-splits legacy shared bookmark IDs during parseBackup", () => {
+    const legacy = createEmptyTestState();
+    legacy.bookmarks.push(
+      createTestBookmark({
+        id: "shared-legacy",
+        url: "https://legacy.example.com",
+        title: "Legacy",
+      })
+    );
+    legacy.rootBookmarkIds = ["shared-legacy"];
+    legacy.pages.push(
+      createTestFolder({
+        id: "f-1",
+        name: "Work",
+        bookmarkIds: ["shared-legacy"],
+        childOrder: ["bk:shared-legacy"],
+      })
+    );
+
+    const parsed = parseBackup(JSON.stringify(createBackup(legacy)));
+    const workFolder = parsed.state.pages.find((p) => p.id === "f-1");
+    const folderBookmarkId = workFolder?.bookmarkIds?.[0];
+
+    assert.equal(parsed.state.bookmarks.length, 2);
+    assert.deepEqual(parsed.state.rootBookmarkIds, ["shared-legacy"]);
+    assert.ok(folderBookmarkId);
+    assert.notEqual(folderBookmarkId, "shared-legacy");
+    assert.deepEqual(workFolder?.childOrder, [`bk:${folderBookmarkId}`]);
+  });
+
+  it("preserves independent per-folder titles for duplicate URLs and childOrder when merging backups", () => {
+    const target = createEmptyTestState();
+    target.bookmarks.push(
+      createTestBookmark({
+        id: "t-b1",
+        url: "https://docs.example.com",
+        title: "Work Title",
+      })
+    );
+    target.pages.push(
+      createTestFolder({ id: "t-f1", name: "Work", bookmarkIds: ["t-b1"] })
+    );
+
+    const imported = createEmptyTestState();
+    imported.bookmarks.push(
+      createTestBookmark({
+        id: "i-b1",
+        url: "https://docs.example.com",
+        title: "Personal Title",
+      }),
+      createTestBookmark({
+        id: "i-b2",
+        url: "https://second.example.com",
+        title: "Second",
+      })
+    );
+    imported.pages.push(
+      createTestFolder({
+        id: "i-f2",
+        name: "Personal",
+        bookmarkIds: ["i-b1", "i-b2"],
+        childOrder: ["bk:i-b2", "bk:i-b1"],
+      })
+    );
+
+    const summary = mergeBackupIntoState(target, imported);
+
+    assert.equal(summary.bookmarksAdded, 2);
+    assert.equal(summary.foldersAdded, 1);
+
+    const workFolder = target.pages.find((p) => p.name === "Work");
+    const personalFolder = target.pages.find((p) => p.name === "Personal");
+    const workBm = target.bookmarks.find(
+      (b) => b.id === workFolder?.bookmarkIds?.[0]
+    );
+    const personalBm = target.bookmarks.find(
+      (b) =>
+        b.id === personalFolder?.bookmarkIds?.[0]
+    );
+
+    assert.equal(workBm?.title, "Work Title");
+    assert.equal(personalBm?.title, "Personal Title");
+    assert.notEqual(workBm?.id, personalBm?.id);
+    assert.deepEqual(personalFolder?.childOrder, [
+      `bk:${personalFolder?.bookmarkIds?.[1]}`,
+      `bk:${personalFolder?.bookmarkIds?.[0]}`,
+    ]);
   });
 });

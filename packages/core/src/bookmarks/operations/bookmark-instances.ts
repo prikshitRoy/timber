@@ -2,18 +2,19 @@
  * Pure helpers for counting bookmark instances across root and folders and deleting a single instance.
  */
 
-import type { BookmarkPage, TimberState } from "../../types/timber.ts";
+import type { Bookmark, BookmarkPage, TimberState } from "../../types/timber.ts";
 import { ROOT_LINK_KEY_PREFIX } from "../root-layout.ts";
+import { deleteBookmarksInState } from "./bookmark-mutations.ts";
 
 // Identifies a specific placement of a bookmark on the root grid or inside a custom folder.
 export type BookmarkInstanceTarget =
   | { kind: "root" }
   | { kind: "folder"; folderId: string };
 
-/**
- * Count how many instances of `bookmarkId` exist across custom folders and the root grid.
- */
-export function countBookmarkInstances(
+
+
+
+function countSingleBookmarkPlacements(
   bookmarkId: string,
   pages: BookmarkPage[],
   rootBookmarkIds: string[] | undefined
@@ -26,7 +27,6 @@ export function countBookmarkInstances(
     }
   }
 
-  // An unfoldered bookmark appears once on the root grid by default.
   if (folderCount === 0) {
     return 1;
   }
@@ -36,16 +36,97 @@ export function countBookmarkInstances(
 }
 
 /**
+ * Count how many instances of `bookmarkId` exist across custom folders and the root grid.
+ */
+export function countBookmarkInstances(
+  bookmarkId: string,
+  pages: BookmarkPage[],
+  rootBookmarkIds: string[] | undefined,
+  bookmarks?: Bookmark[]
+): number {
+  if (!bookmarks) {
+    return countSingleBookmarkPlacements(bookmarkId, pages, rootBookmarkIds);
+  }
+
+  const target = bookmarks.find((item) => item.id === bookmarkId);
+  if (!target) return 0;
+
+  let total = 0;
+  for (const item of bookmarks) {
+    if (item.normalizedUrl === target.normalizedUrl) {
+      total += countSingleBookmarkPlacements(item.id, pages, rootBookmarkIds);
+    }
+  }
+  return total;
+}
+
+/**
  * Count how many instances of `bookmarkId` exist in the given `TimberState`.
  */
 export function countBookmarkInstancesInState(
   state: TimberState,
   bookmarkId: string
 ): number {
-  const exists = state.bookmarks.some((item) => item.id === bookmarkId);
-  if (!exists) return 0;
+  return countBookmarkInstances(
+    bookmarkId,
+    state.pages,
+    state.rootBookmarkIds,
+    state.bookmarks
+  );
+}
 
-  return countBookmarkInstances(bookmarkId, state.pages, state.rootBookmarkIds);
+/**
+ * Delete every bookmark instance sharing the same normalizedUrl across root and all folders.
+ */
+export function deleteAllBookmarksWithSameUrlInState(
+  state: TimberState,
+  bookmarkId: string
+): void {
+  const target = state.bookmarks.find((item) => item.id === bookmarkId);
+  const idsToDelete = target
+    ? state.bookmarks
+      .filter((item) => item.normalizedUrl === target.normalizedUrl)
+      .map((item) => item.id)
+    : [bookmarkId];
+
+  deleteBookmarksInState(state, idsToDelete);
+}
+
+/**
+ * One-time idempotent migration: split legacy shared bookmarkIds so each placement
+ * owns an independent Bookmark record. Returns true if state was modified.
+ */
+export function splitSharedBookmarkInstancesInState(state: TimberState): boolean {
+  let changed = false;
+
+  for (const bookmark of [...state.bookmarks]) {
+    const folderHits = state.pages.filter(
+      (page) => page.type === "custom" && page.bookmarkIds?.includes(bookmark.id)
+    );
+    const onRoot = Boolean(state.rootBookmarkIds?.includes(bookmark.id));
+    const totalPlacements = folderHits.length + (onRoot ? 1 : 0);
+
+    if (totalPlacements <= 1) continue;
+
+    // Keep the first placement on the original ID; clone every additional folder copy.
+    const foldersToClone = onRoot ? folderHits : folderHits.slice(1);
+    for (const folder of foldersToClone) {
+      const cloned: Bookmark = { ...bookmark, id: crypto.randomUUID() };
+      state.bookmarks.push(cloned);
+
+      folder.bookmarkIds = folder.bookmarkIds?.map((id) =>
+        id === bookmark.id ? cloned.id : id
+      );
+      if (folder.childOrder) {
+        folder.childOrder = folder.childOrder.map((key) =>
+          key === `bk:${bookmark.id}` ? `bk:${cloned.id}` : key
+        );
+      }
+      changed = true;
+    }
+  }
+
+  return changed;
 }
 
 /**

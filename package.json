@@ -28,8 +28,8 @@
   },
   "scripts": {
     "typecheck": "yarn workspace @timber/core compile && yarn workspace @timber/extension compile && yarn workspace @timber/mobile compile",
-    "test": "yarn workspace @timber/core test",
-    "test:watch": "node --experimental-strip-types --watch --test \"packages/core/src/**/*.test.ts\"",
+    "test": "yarn workspace @timber/core test && yarn workspace @timber/mobile test",
+    "test:watch": "node --experimental-strip-types --watch --test \"packages/core/src/**/*.test.ts\" \"apps/mobile/src/**/*.test.ts\"",
     "watch": "node scripts/watch-verify.mjs",
     "dev:extension": "yarn workspace @timber/extension dev",
     "build:extension": "yarn workspace @timber/extension build",

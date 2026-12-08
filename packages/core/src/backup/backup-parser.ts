@@ -17,6 +17,7 @@ import {
   type TimberBackupFile,
   type UnknownRecord,
 } from "./backup.types.ts";
+import { splitSharedBookmarkInstancesInState } from "../bookmarks/operations/bookmark-instances.ts";
 import { sanitizePages } from "./backup-page-sanitizer.ts";
 import {
   asBrowserKind,
@@ -65,7 +66,7 @@ function validateBackupEnvelope(raw: unknown): UnknownRecord {
 }
 
 /**
- * Extract valid, deduplicated bookmarks from raw backup records and build an ID alias map.
+- Extract valid bookmarks from raw backup records, preserving independent duplicate-URL instances.
  */
 function sanitizeBookmarks(
   rawBookmarks: unknown,
@@ -77,7 +78,6 @@ function sanitizeBookmarks(
 } {
   const bookmarks: Bookmark[] = [];
   const bookmarkIdAlias = new Map<string, string>();
-  const idByNormalizedUrl = new Map<string, string>();
   let skippedBookmarks = 0;
 
   for (const item of asRecordArray(rawBookmarks)) {
@@ -90,14 +90,11 @@ function sanitizeBookmarks(
       continue;
     }
 
-    // Collapse duplicate URLs onto the first bookmark ID seen so folder references stay valid.
-    const existingId = idByNormalizedUrl.get(normalizedUrl);
-    if (existingId) {
-      bookmarkIdAlias.set(id, existingId);
+    // Skip only exact duplicate IDs; duplicate URLs stay independent per placement.
+    if (bookmarkIdAlias.has(id)) {
       continue;
     }
 
-    idByNormalizedUrl.set(normalizedUrl, id);
     bookmarkIdAlias.set(id, id);
 
     bookmarks.push({
@@ -238,6 +235,8 @@ export function parseBackup(text: string): ParsedBackup {
     // Folders in a backup are already real entities — never re-derive them from folderPath strings.
     foldersMigrated: true,
   };
+
+  splitSharedBookmarkInstancesInState(state);
 
   return { state, skippedBookmarks };
 }

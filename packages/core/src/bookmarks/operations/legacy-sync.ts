@@ -22,9 +22,15 @@ function upsertSingleNativeSyncItem(
   let associationAdded = 0;
   let associationUpdated = 0;
 
-  let bookmark = state.bookmarks.find(
-    (item) => item.normalizedUrl === normalizedUrl
+  const occurrence = state.bookmarkSources.find(
+    (item) =>
+      item.sourceId === sourceId &&
+      item.nativeBookmarkId === input.nativeBookmarkId
   );
+
+  let bookmark = occurrence
+    ? state.bookmarks.find((item) => item.id === occurrence.bookmarkId)
+    : undefined;
 
   if (!bookmark) {
     bookmark = {
@@ -37,23 +43,7 @@ function upsertSingleNativeSyncItem(
     };
     state.bookmarks.push(bookmark);
     uniqueAdded = 1;
-  } else {
-    const existingSourceCount = state.bookmarkSources.filter(
-      (item) => item.bookmarkId === bookmark!.id
-    ).length;
-
-    if (existingSourceCount <= 1) {
-      bookmark.title = input.title || input.url;
-      bookmark.url = input.url;
-      bookmark.updatedAt = now();
-    }
   }
-
-  const occurrence = state.bookmarkSources.find(
-    (item) =>
-      item.sourceId === sourceId &&
-      item.nativeBookmarkId === input.nativeBookmarkId
-  );
 
   if (occurrence) {
     const changed =
@@ -62,7 +52,7 @@ function upsertSingleNativeSyncItem(
       occurrence.parentNativeId !== input.parentNativeId ||
       occurrence.index !== input.index ||
       JSON.stringify(occurrence.folderPath) !==
-        JSON.stringify(input.folderPath);
+      JSON.stringify(input.folderPath);
 
     occurrence.bookmarkId = bookmark.id;
     occurrence.title = input.title;
@@ -135,11 +125,13 @@ export function syncNativeBookmarksInState(
       .filter((page) => page.type === "custom")
       .flatMap((page) => page.bookmarkIds ?? [])
   );
+  const rootIds = new Set(state.rootBookmarkIds ?? []);
 
   state.bookmarks = state.bookmarks.filter(
     (bookmark) =>
       linkedBookmarkIds.has(bookmark.id) ||
-      customPageBookmarkIds.has(bookmark.id)
+      customPageBookmarkIds.has(bookmark.id) ||
+      rootIds.has(bookmark.id)
   );
 
   source.lastSyncedAt = now();

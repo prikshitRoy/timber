@@ -22,8 +22,18 @@ interface SearchResultsGridProps {
   ) => void;
 }
 
+function resolveBookmarkTarget(
+  bookmarkId: string,
+  folders: BookmarkPage[]
+): BookmarkInstanceTarget {
+  const folder = folders.find((page) => page.bookmarkIds?.includes(bookmarkId));
+  return folder
+    ? { kind: "folder", folderId: folder.id }
+    : { kind: "root" };
+}
+
 /**
- * Render matching bookmark cards for the active search query, or an empty state when none match.
+- Render matching bookmark cards for the active search query, or an empty state when none match.
  */
 export default function SearchResultsGrid({
   bookmarks,
@@ -88,9 +98,11 @@ export default function SearchResultsGrid({
                   label: "Delete",
                   danger: true,
                   onClick: () =>
-                    onDeleteBookmark(bookmark.id, bookmark.title, {
-                      kind: "root",
-                    }),
+                    onDeleteBookmark(
+                      bookmark.id,
+                      bookmark.title,
+                      resolveBookmarkTarget(bookmark.id, folders)
+                    ),
                 },
               ]}
             />

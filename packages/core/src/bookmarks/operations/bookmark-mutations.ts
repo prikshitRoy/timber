@@ -46,7 +46,8 @@ export function registerSourceInState(
 }
 
 /**
- * Insert or update a native browser bookmark and its BookmarkSource occurrence in state.
+ * Insert or update a native browser bookmark by its (sourceId, nativeBookmarkId) identity.
+ * Existing manual/folder bookmarks with the same URL stay independent.
  */
 export function upsertNativeBookmarkInState(
   state: TimberState,
@@ -61,9 +62,16 @@ export function upsertNativeBookmarkInState(
     throw new Error("Browser source not found.");
   }
 
-  let bookmark = state.bookmarks.find(
-    (item) => item.normalizedUrl === normalizedUrl
+  const timestamp = now();
+  const sourceBookmark = state.bookmarkSources.find(
+    (item) =>
+      item.sourceId === input.sourceId &&
+      item.nativeBookmarkId === input.nativeBookmarkId
   );
+
+  let bookmark = sourceBookmark
+    ? state.bookmarks.find((item) => item.id === sourceBookmark.bookmarkId)
+    : undefined;
 
   if (!bookmark) {
     bookmark = {
@@ -71,17 +79,11 @@ export function upsertNativeBookmarkInState(
       url: input.url,
       normalizedUrl,
       title: input.title || input.url,
-      createdAt: now(),
-      updatedAt: now(),
+      createdAt: timestamp,
+      updatedAt: timestamp,
     };
     state.bookmarks.push(bookmark);
   }
-
-  const sourceBookmark = state.bookmarkSources.find(
-    (item) =>
-      item.sourceId === input.sourceId &&
-      item.nativeBookmarkId === input.nativeBookmarkId
-  );
 
   if (sourceBookmark) {
     sourceBookmark.bookmarkId = bookmark.id;
@@ -103,7 +105,7 @@ export function upsertNativeBookmarkInState(
     state.bookmarkSources.push(occurrence);
   }
 
-  bookmark.updatedAt = now();
+  bookmark.updatedAt = timestamp;
   return bookmark;
 }
 
@@ -217,7 +219,8 @@ export function deleteBookmarksInState(
 }
 
 /**
- * Find or create a manual bookmark link by normalized URL in state.
+ * Create a new independent manual bookmark instance in state.
+ * Duplicate URLs get separate records so titles and URLs stay isolated per folder.
  */
 export function createManualLinkInState(
   state: TimberState,
@@ -225,28 +228,8 @@ export function createManualLinkInState(
   title: string
 ): Bookmark {
   const normalizedUrl = normalizeBookmarkUrl(url);
-  const existing = state.bookmarks.find(
-    (item) => item.normalizedUrl === normalizedUrl
-  );
-
-  if (existing) {
-    // If the existing bookmark was unfoldered (visible on root), pin it in rootBookmarkIds
-    // so adding a duplicate inside a folder does not hide the existing root instance.
-    const isInAnyFolder = state.pages.some(
-      (page) =>
-        page.type === "custom" && Boolean(page.bookmarkIds?.includes(existing.id))
-    );
-    if (!isInAnyFolder) {
-      state.rootBookmarkIds ??= [];
-      if (!state.rootBookmarkIds.includes(existing.id)) {
-        state.rootBookmarkIds.push(existing.id);
-      }
-    }
-
-    return existing;
-  }
-
   const timestamp = now();
+
   const bookmark: Bookmark = {
     id: createId(),
     url,

@@ -5,40 +5,6 @@
 import type { Bookmark, BookmarkPage, TimberState } from "../types/timber.ts";
 import type { MergeSummary } from "./backup.types.ts";
 
-/**
- * Merge imported bookmarks into target state by normalizedUrl, returning the ID mapping and count added.
- */
-function mergeBookmarks(
-  target: TimberState,
-  importedBookmarks: Bookmark[]
-): { bookmarkIdMap: Map<string, string>; bookmarksAdded: number } {
-  const bookmarkIdMap = new Map<string, string>();
-  const targetByUrl = new Map(
-    target.bookmarks.map((item) => [item.normalizedUrl, item] as const)
-  );
-  let bookmarksAdded = 0;
-
-  for (const item of importedBookmarks) {
-    const existing = targetByUrl.get(item.normalizedUrl);
-
-    if (existing) {
-      bookmarkIdMap.set(item.id, existing.id);
-      continue;
-    }
-
-    const created: Bookmark = { ...item, id: crypto.randomUUID() };
-    target.bookmarks.push(created);
-    targetByUrl.set(created.normalizedUrl, created);
-    bookmarkIdMap.set(item.id, created.id);
-    bookmarksAdded++;
-  }
-
-  return { bookmarkIdMap, bookmarksAdded };
-}
-
-/**
- * Recursively match an imported folder by name and parent in target state, or create it if missing.
- */
 function resolveFolderInTarget(
   page: BookmarkPage,
   chain: Set<string>,
@@ -52,7 +18,6 @@ function resolveFolderInTarget(
   const cached = pageIdMap.get(page.id);
   if (cached) return cached;
 
-  // Track visited folder IDs in the current ancestor chain to guard against cyclic parentId links.
   chain.add(page.id);
 
   const parent = page.parentId ? importedById.get(page.parentId) : undefined;
@@ -97,16 +62,13 @@ function resolveFolderInTarget(
   return match.id;
 }
 
-/**
- * Translate an imported childOrder key ("bk:<id>" or "sf:<id>") to its corresponding target ID key.
- */
 function mapOrderKey(
   key: string,
-  bookmarkIdMap: Map<string, string>,
+  folderBookmarkIdMap: Map<string, string>,
   pageIdMap: Map<string, string>
 ): string | null {
   if (key.startsWith("bk:")) {
-    const mapped = bookmarkIdMap.get(key.slice(3));
+    const mapped = folderBookmarkIdMap.get(key.slice(3));
     return mapped ? `bk:${mapped}` : null;
   }
 
@@ -118,19 +80,42 @@ function mapOrderKey(
   return null;
 }
 
-/**
- * Merge a parsed backup into an existing TimberState without overwriting or deleting existing records.
- */
+function getTargetRootUrls(
+  target: TimberState,
+  targetBookmarksById: Map<string, Bookmark>
+): Set<string> {
+  const folderedIds = new Set<string>();
+  for (const page of target.pages) {
+    if (page.type === "custom") {
+      for (const id of page.bookmarkIds ?? []) folderedIds.add(id);
+    }
+  }
+
+  const rootIds = new Set(target.rootBookmarkIds ?? []);
+  const rootUrls = new Set<string>();
+
+  for (const bookmark of targetBookmarksById.values()) {
+    if (!folderedIds.has(bookmark.id) || rootIds.has(bookmark.id)) {
+      rootUrls.add(bookmark.normalizedUrl);
+    }
+  }
+
+  return rootUrls;
+}
+
 export function mergeBackupIntoState(
   target: TimberState,
   imported: TimberState
 ): MergeSummary {
   const nowMs = Date.now();
+  let bookmarksAdded = 0;
   let foldersAdded = 0;
 
-  const { bookmarkIdMap, bookmarksAdded } = mergeBookmarks(
-    target,
-    imported.bookmarks
+  const targetBookmarksById = new Map(
+    target.bookmarks.map((item) => [item.id, item] as const)
+  );
+  const importedBookmarksById = new Map(
+    imported.bookmarks.map((item) => [item.id, item] as const)
   );
 
   const importedFolders = imported.pages.filter(
@@ -141,7 +126,9 @@ export function mergeBackupIntoState(
   );
   const pageIdMap = new Map<string, string>();
   const createdPageIds = new Set<string>();
+  const perFolderBookmarkMap = new Map<string, Map<string, string>>();
 
+  // 1. Merge folders and create independent bookmark instances per folder placement.
   for (const page of importedFolders) {
     const targetId = resolveFolderInTarget(
       page,
@@ -163,16 +150,41 @@ export function mergeBackupIntoState(
 
     targetPage.bookmarkIds ??= [];
 
+    const existingUrlToId = new Map<string, string>();
+    for (const id of targetPage.bookmarkIds) {
+      const bm = targetBookmarksById.get(id);
+      if (bm) existingUrlToId.set(bm.normalizedUrl, bm.id);
+    }
+
+    const folderIdMap = new Map<string, string>();
+    perFolderBookmarkMap.set(page.id, folderIdMap);
+
     for (const importedBookmarkId of page.bookmarkIds ?? []) {
-      const mapped = bookmarkIdMap.get(importedBookmarkId);
-      if (mapped && !targetPage.bookmarkIds.includes(mapped)) {
-        targetPage.bookmarkIds.push(mapped);
-        targetPage.updatedAt = nowMs;
+      const importedBookmark = importedBookmarksById.get(importedBookmarkId);
+      if (!importedBookmark) continue;
+
+      const existingId = existingUrlToId.get(importedBookmark.normalizedUrl);
+      if (existingId) {
+        folderIdMap.set(importedBookmarkId, existingId);
+        continue;
       }
+
+      const created: Bookmark = {
+        ...importedBookmark,
+        id: crypto.randomUUID(),
+      };
+      target.bookmarks.push(created);
+      targetBookmarksById.set(created.id, created);
+      targetPage.bookmarkIds.push(created.id);
+      targetPage.updatedAt = nowMs;
+
+      existingUrlToId.set(created.normalizedUrl, created.id);
+      folderIdMap.set(importedBookmarkId, created.id);
+      bookmarksAdded++;
     }
   }
 
-  // Preserve custom child order only for folders newly created by this merge.
+  // 2. Preserve custom child order only for newly created folders.
   for (const page of importedFolders) {
     const targetId = pageIdMap.get(page.id);
     if (!targetId || !createdPageIds.has(targetId) || !page.childOrder) {
@@ -182,23 +194,40 @@ export function mergeBackupIntoState(
     const targetPage = target.pages.find(
       (candidate) => candidate.id === targetId
     );
+    const folderIdMap = perFolderBookmarkMap.get(page.id);
 
-    if (targetPage) {
+    if (targetPage && folderIdMap) {
       targetPage.childOrder = page.childOrder
-        .map((key) => mapOrderKey(key, bookmarkIdMap, pageIdMap))
+        .map((key) => mapOrderKey(key, folderIdMap, pageIdMap))
         .filter((key): key is string => key !== null);
     }
   }
 
-  // Merge root bookmark placements regardless of whether any folders were created.
-  for (const importedBookmarkId of imported.rootBookmarkIds ?? []) {
-    const mapped = bookmarkIdMap.get(importedBookmarkId);
-    if (!mapped) continue;
+  // 3. Merge root-visible bookmarks (explicitly in rootBookmarkIds or unfoldered in imported).
+  const importedFolderedIds = new Set<string>();
+  for (const page of importedFolders) {
+    for (const id of page.bookmarkIds ?? []) importedFolderedIds.add(id);
+  }
+  const importedRootIds = new Set(imported.rootBookmarkIds ?? []);
+  const targetRootUrls = getTargetRootUrls(target, targetBookmarksById);
 
+  for (const importedBookmark of imported.bookmarks) {
+    const isImportedRoot =
+      !importedFolderedIds.has(importedBookmark.id) ||
+      importedRootIds.has(importedBookmark.id);
+    if (!isImportedRoot) continue;
+    if (targetRootUrls.has(importedBookmark.normalizedUrl)) continue;
+
+    const created: Bookmark = {
+      ...importedBookmark,
+      id: crypto.randomUUID(),
+    };
+    target.bookmarks.push(created);
+    targetBookmarksById.set(created.id, created);
     target.rootBookmarkIds ??= [];
-    if (!target.rootBookmarkIds.includes(mapped)) {
-      target.rootBookmarkIds.push(mapped);
-    }
+    target.rootBookmarkIds.push(created.id);
+    targetRootUrls.add(created.normalizedUrl);
+    bookmarksAdded++;
   }
 
   return { bookmarksAdded, foldersAdded };

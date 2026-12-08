@@ -338,6 +338,8 @@ export default function Home() {
 
       <BookmarkActionModals
         menuTarget={bookmarkMenuTarget}
+        bookmarks={bookmarks}
+        bookmarksById={bookmarksById}
         folders={folders}
         rootBookmarkIds={state?.rootBookmarkIds ?? []}
         onCloseMenu={() => setBookmarkMenuTarget(null)}

@@ -35,6 +35,8 @@ type ActiveSubModal =
 
 interface BookmarkActionModalsProps {
   menuTarget: BookmarkActionMenuTarget | null;
+  bookmarks: Bookmark[];
+  bookmarksById: Map<string, Bookmark>;
   folders: BookmarkPage[];
   rootBookmarkIds: string[];
   onCloseMenu: () => void;
@@ -58,6 +60,8 @@ interface BookmarkActionModalsProps {
  */
 export default function BookmarkActionModals({
   menuTarget,
+  bookmarks,
+  bookmarksById,
   folders,
   rootBookmarkIds,
   onCloseMenu,
@@ -77,15 +81,24 @@ export default function BookmarkActionModals({
     const instanceCount = countBookmarkInstances(
       bookmark.id,
       folders,
-      rootBookmarkIds
+      rootBookmarkIds,
+      bookmarks
     );
 
-    // Search results don't correspond to one specific folder/root tile, so confirm deleting all copies.
-    if (instanceCount > 1 && location.kind !== "search") {
-      const target: BookmarkInstanceTarget =
-        location.kind === "folder"
-          ? { kind: "folder", folderId: location.folderId }
+    if (instanceCount > 1) {
+      let target: BookmarkInstanceTarget;
+      if (location.kind === "folder") {
+        target = { kind: "folder", folderId: location.folderId };
+      } else if (location.kind === "root") {
+        target = { kind: "root" };
+      } else {
+        const ownerFolder = folders.find((folder) =>
+          folder.bookmarkIds?.includes(bookmark.id)
+        );
+        target = ownerFolder
+          ? { kind: "folder", folderId: ownerFolder.id }
           : { kind: "root" };
+      }
 
       setSubModal({
         kind: "deleteDuplicate",
@@ -157,6 +170,7 @@ export default function BookmarkActionModals({
         <AddToFolderModal
           bookmark={subModal.bookmark}
           folders={folders}
+          bookmarksById={bookmarksById}
           onAddToFolder={onAddBookmarkToFolder}
           onClose={() => setSubModal(null)}
         />

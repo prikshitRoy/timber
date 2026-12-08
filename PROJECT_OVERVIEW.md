@@ -13,7 +13,7 @@
 
 > ⚠️ **Instruction for AI (binding, not descriptive):** This file is the single source of truth for what this project is and what has been built so far. See **"How to Keep This File Updated (Instructions for AI)"** at the bottom — those are operating rules you must act on in every response that changes the project, not prose describing the project.
 
-**Last updated:** 2026-11-25
+**Last updated:** 2026-12-08
 
 ---
 
@@ -23,7 +23,7 @@
 
 A Yarn Workspaces monorepo containing the **Timber** cross-browser New Tab bookmark dashboard extension (`Timber/apps/extension`), the **Timber Mobile** Android bookmark viewer (`Timber/apps/mobile`), and the shared pure-TypeScript domain library (`Timber/packages/core`).
 
-It is built for unifying bookmarks across browsers (Chrome, Brave, Firefox) into a single deduplicated catalog and importing exported `.json` Timber backups to browse and search offline on Android.
+It is built for unifying bookmarks across browsers (Chrome, Brave, Firefox) into a single organized catalog and importing exported `.json` Timber backups to browse and search offline on Android.
 
 ## 2. Tech Stack
 
@@ -41,9 +41,9 @@ CI/CD: GitHub Actions workflows for automated workspace testing (`ci.yml`) and s
 
 ## 3. Core Concepts
 
-- **Bookmark:** A canonical, deduplicated web link (`http:` or `https:`) identified by its `normalizedUrl`.
+- **Bookmark:** An independent per-placement web link (`http:` or `https:`) with its own editable title and URL; `normalizedUrl` groups duplicate copies across folders and root for browser sync diffs and duplicate-link deletion.
 - **BrowserSource:** Represents a browser profile (`brave`, `firefox`, `chromium`, or `unknown`) connected to Timber.
-- **BookmarkSource:** Links a canonical `Bookmark` to a specific native browser bookmark node (`nativeBookmarkId`) and records its original native `folderPath`.
+- **BookmarkSource:** Links a `Bookmark` to a specific native browser bookmark node (`nativeBookmarkId`) and records its original native `folderPath`.
 - **BookmarkPage (Folder):** Represents either a built-in catalog view (`"all"`, `"source"`) or a user/synced folder (`"custom"`). Custom folders can nest to any depth via `parentId` and store custom child ordering via `childOrder`.
 - **RootTile:** A top-level item on the dashboard grid—either a top-level custom folder (`tf:<pageId>`) or a bookmark link (`lk:<bookmarkId>`) that is unfoldered or explicitly pinned to root via `rootBookmarkIds`.
 - **TimberBackupFile:** Timestamped JSON envelope (`format: "timber-backup"`) used to export bookmarks from the browser extension and import them into the Android mobile app.
@@ -65,7 +65,7 @@ Status key: **Done** | **In progress** | **Planned**
 | Feature                                                                                            | Status |
 | -------------------------------------------------------------------------------------------------- | ------ |
 | `TimberState` schema (v2) persisted in `browser.storage.local` with serialized `writeQueue`        | Done   |
-| URL normalization and cross-browser bookmark deduplication (`normalizeBookmarkUrl`)                | Done   |
+| URL normalization and per-placement duplicate URL isolation (`normalizeBookmarkUrl`)               | Done   |
 | Native browser bookmark tree reader, background change listener, and interactive Scan review modal | Done   |
 | Unified nestable custom folders (`BookmarkPage`), drag-to-reorder, and A–Z / Z–A sorting           | Done   |
 | Manual link creation, single/bulk folder link editing, duplicate link deletion modal, and search   | Done   |
@@ -75,26 +75,24 @@ Status key: **Done** | **In progress** | **Planned**
 
 ### 4.3 Android Mobile App (`apps/mobile`)
 
-| Feature                                                                                     | Status  |
-| ------------------------------------------------------------------------------------------- | ------- |
-| Tauri v2 + Next.js 14.2.23 static export template copied into `apps/mobile`                 | Done    |
-| Tauri Android target initialization and clean Rust host config                              | Done    |
-| Offline `localStorage` persistence and `.json` backup file import (Merge / Replace)         | Done    |
-| Mobile bookmark list, expandable nested folders, search filter, and external browser opener | Done |
-| Compact sticky header and mobile Settings / Backup Import bottom-sheet modal | Done |
-| Confirmation dialogs protecting Clear All and Replace All backup imports | Done |
-| Auto-dismissible status banners, dismissible error banners, and search clear button | Done |
-| Quick Copy URL button on bookmark rows with Android WebView clipboard fallback | Done |
-| System / Light / Dark theme toggle with `localStorage` persistence | Done |
-| Custom Timber Android launcher icons (`tauri icon` + `mipmap-*`) | Done |
-| Custom Timber Android launcher icons (`tauri icon` + `mipmap-*`) | Done |
-| Signed standalone offline `universal` Android release APK build (`build:mobile:apk`) and installation docs | Done |
-| GitHub Actions CI (`ci.yml`) and signed Android APK release pipeline (`release-android.yml`) | Done |
-| Translucent native Android share overlay popup (`ShareActivity`, `text/*`) to save URLs without leaving the current app | Done |
-| Per-link browser choice (Default Browser button, installed browsers "Open with" picker, and Default Browser setting) | Done |
-| Manual link creation (`+ Link` at root or inside a folder) and top-level folder creation (`+ Folder`) | Done |
-| Per-bookmark `⋮` action sheet (Edit title/URL, Add to folder, Remove from folder, and duplicate-aware Delete) | Done |
-
+| Feature                                                                                                        | Status |
+| -------------------------------------------------------------------------------------------------------------- | ------ |
+| Tauri v2 + Next.js 14.2.23 static export template copied into `apps/mobile`                                    | Done   |
+| Tauri Android target initialization and clean Rust host config                                                 | Done   |
+| Offline `localStorage` persistence and `.json` backup file import (Merge / Replace)                            | Done   |
+| Mobile bookmark list, expandable nested folders, search filter, and external browser opener                    | Done   |
+| Compact sticky header and mobile Settings / Backup Import bottom-sheet modal                                   | Done   |
+| Confirmation dialogs protecting Clear All and Replace All backup imports                                       | Done   |
+| Auto-dismissible status banners, dismissible error banners, and search clear button                            | Done   |
+| Quick Copy URL button on bookmark rows with Android WebView clipboard fallback                                 | Done   |
+| System / Light / Dark theme toggle with `localStorage` persistence                                             | Done   |
+| Custom Timber Android launcher icons (`tauri icon` + `mipmap-*`)                                               | Done   |
+| Signed standalone offline `universal` Android release APK build (`build:mobile:apk`) and installation docs     | Done   |
+| GitHub Actions CI (`ci.yml`) and signed Android APK release pipeline (`release-android.yml`)                   | Done   |
+| Translucent native Android share overlay popup (`ShareActivity`, `text/*`) to save URLs without leaving app    | Done   |
+| Per-link browser choice (Default Browser button, installed browsers "Open with" picker, Default Browser setting) | Done |
+| Manual link creation (`+ Link` at root or inside a folder) and top-level folder creation (`+ Folder`)          | Done   |
+| Per-bookmark `⋮` action sheet (Edit title/URL, Add to folder, Remove from folder, and duplicate-aware Delete)  | Done   |
 
 ### 4.4 Feature Parity (Extension vs. Mobile)
 
@@ -120,7 +118,7 @@ Status key: **Done** | **In progress** | **Planned** | **N/A** (platform-specifi
 | **Folder Management** | Create top-level folder (`+ Folder`) | Done | Done |
 | | Create nested sub-folder (`Add folder`) | Done | Planned |
 | | Rename folder | Done | Planned |
-| | Delete folder (cascading delete of nested folders & links) | Done | Planned |
+| | Delete folder (reference-safe cascading delete of nested folders & links) | Done | Planned |
 | | Bulk folder link editor (inline edit, multi-select copy/delete) | Done | Planned |
 | **Ordering & Sorting** | Sort root items A–Z / Z–A | Done | Planned |
 | | Sort folder children A–Z / Z–A | Done | Planned |
@@ -132,7 +130,6 @@ Status key: **Done** | **In progress** | **Planned** | **N/A** (platform-specifi
 | **Appearance** | System / Light / Dark theme mode | Done | Done |
 | | Custom background image (upload or URL + frosted-glass surfaces) | Done | Planned |
 | **Native Browser Sync** | Browser bookmark permission, change listener, Scan diff & review modal | Done | N/A |
-
 
 ## 5. Known Issues and Open Items
 
@@ -159,13 +156,13 @@ Timber/
 ### Root Workspace Commands (run from `Timber/`)
 
 ```bash
-yarn install        # install all workspace dependencies and link @timber/core
-yarn watch          # start automated watcher (runs typecheck + unit tests on save)
-yarn typecheck      # run tsc --noEmit across @timber/core, @timber/extension, and @timber/mobile
-yarn test           # run @timber/core unit tests
-yarn test:watch     # continuously re-run @timber/core unit tests on file changes
-yarn dev:extension  # start WXT extension dev server (Chrome MV3)
-yarn build:extension # build production WXT extension bundle
+yarn install          # install all workspace dependencies and link @timber/core
+yarn watch            # start automated watcher (runs typecheck + unit tests on save)
+yarn typecheck        # run tsc --noEmit across @timber/core, @timber/extension, and @timber/mobile
+yarn test             # run @timber/core and @timber/mobile unit tests
+yarn test:watch       # continuously re-run @timber/core and @timber/mobile unit tests on file changes
+yarn dev:extension    # start WXT extension dev server (Chrome MV3)
+yarn build:extension  # build production WXT extension bundle
 yarn android:reverse  # tunnel Android port 3000 to PC via adb reverse
 yarn dev:mobile       # start Tauri Android dev build on 127.0.0.1
 yarn build:mobile:apk # build signed standalone offline arm64 Android APK
@@ -176,20 +173,21 @@ yarn build:mobile     # build Tauri Android release APK/AAB bundle
 
 ```bash
 # Shared Core (Timber/packages/core)
-yarn workspace @timber/core compile       # type-check shared pure TypeScript modules
-yarn workspace @timber/core test          # run Node unit test suites in packages/core
+yarn workspace @timber/core compile            # type-check shared pure TypeScript modules
+yarn workspace @timber/core test               # run Node unit test suites in packages/core
 
 # Browser Extension (Timber/apps/extension)
-yarn workspace @timber/extension compile  # type-check WXT extension against @timber/core
-yarn workspace @timber/extension dev      # run Chrome MV3 dev server
-yarn workspace @timber/extension dev:brave # run Brave MV3 dev server
-yarn workspace @timber/extension dev:firefox # run Firefox dev server
-yarn workspace @timber/extension build    # build Chrome MV3 production extension
+yarn workspace @timber/extension compile       # type-check WXT extension against @timber/core
+yarn workspace @timber/extension dev           # run Chrome MV3 dev server
+yarn workspace @timber/extension dev:brave     # run Brave MV3 dev server
+yarn workspace @timber/extension dev:firefox   # run Firefox dev server
+yarn workspace @timber/extension build         # build Chrome MV3 production extension
 yarn workspace @timber/extension build:firefox # build Firefox production extension
-yarn workspace @timber/extension zip      # package Chrome and Firefox extension zips
+yarn workspace @timber/extension zip           # package Chrome and Firefox extension zips
 
 # Android Mobile App (Timber/apps/mobile)
 yarn workspace @timber/mobile compile          # type-check Next.js mobile frontend against @timber/core
+yarn workspace @timber/mobile test             # run Node unit test suites in apps/mobile
 yarn workspace @timber/mobile next-build       # test Next.js static export to apps/mobile/out
 yarn workspace @timber/mobile tauri android init # initialize Android Gradle project
 adb connect 192.168.xxx.xx:xxxxx               # connect Android device over Wireless Debugging
@@ -211,23 +209,23 @@ yarn workspace @timber/mobile android:dev      # run app on connected Android de
 3. **Editing Android mobile code (`Timber/apps/mobile/`):**
    - Keep mobile UI components, `localStorage` persistence, and Tauri plugin calls (`@tauri-apps/plugin-opener`) inside `Timber/apps/mobile/`.
    - Import `parseBackup`, `mergeBackupIntoState`, `computeRootTiles`, and domain types from `@timber/core`.
-   - Verify with `yarn workspace @timber/mobile compile`.
+   - Verify with `yarn workspace @timber/mobile compile` and `yarn workspace @timber/mobile test`.
 
 ## 8. Changelog
 
 > Newest entry on top. One line per change: date — what changed.
 
+- 2026-12-08 — Wired `@timber/mobile` unit tests into `apps/mobile/package.json`, root `package.json` (`yarn test` / `yarn test:watch`), `scripts/watch-verify.mjs`, and CI.
+- 2026-12-08 — Isolated duplicate-URL bookmarks into independent per-placement records (fixing shared-title mutations, browser scan title overrides, popup/search/backup merging, and legacy shared-ID splitting), made folder deletion reference-safe for copies in other folders, and added unit tests for `bookmark-instances`, `sync-mutations`, `bookmarks-html`, and `bookmark-folder-migration`.
 - 2026-11-25 — Added mobile per-bookmark `⋮` action sheet (`ActionSheetModal`, `EditBookmarkModal`, `AddToFolderModal`, `DeleteBookmarkModal`, `BookmarkActionModals`), pure `bookmark-item-mutations` helpers, and unit tests.
 - 2026-11-24 — Replaced full-app Android share launch with translucent native `ShareActivity` popup (`text/*`, `ClipData` fallback, `SharedPreferences` folder mirror & save queue), fixed direct WebView bridge invocation, removed unused `ShareLinkModal`, and added `pending-share-saves` unit tests.
 - 2026-11-24 — Added mobile manual link (`+ Link`) and folder (`+ Folder`) creation with pure `mobile-mutations` / `folder-options` helpers, `useMobileBookmarkActions` hook, bottom-sheet modals, and unit tests.
 - 2026-11-24 — Added Extension vs. Mobile feature parity matrix (Section 4.4) and removed stale extension popup placeholder note in `PROJECT_OVERVIEW.md`.
 - 2026-11-24 — Added Android browser choice feature (`BrowserBridge.kt`, `features/browsers/`, Default Browser and "Open with" buttons on bookmark cards, Default Browser selector in Settings, and `browser-resolver` unit tests).
-- 2026-11-23 - Added Android share target to save URLs into Timber from different app share option, opens timber popUp for quick save.
+- 2026-11-23 — Added Android share target to save URLs into Timber from different app share option, opens timber popUp for quick save.
 - 2026-11-20 — Added GitHub Actions CI (`ci.yml`) and Android APK release (`release-android.yml`) workflows.
 - 2026-11-20 — Documented Android release signing setup, standalone APK sideloading (ADB and on-device), required device permissions ("Install unknown apps", USB install prompt, Play Protect), and common install troubleshooting in `README.md` and `PROJECT_OVERVIEW.md`.
 - 2026-11-19 — Added `build:mobile:apk` script for standalone offline `universal` Android APK builds and verified offline installation on device.
-- 2026-11-19 — Generated custom Timber launcher icons for `Timber/apps/mobile` (`src-tauri/icons/` and Android `mipmap-*` resources).
-- 2026-11-19 — Generated custom Timber launcher icons for `Timber/apps/mobile` (`src-tauri/icons/` and Android `mipmap-*` resources).
 - 2026-11-19 — Generated custom Timber launcher icons for `Timber/apps/mobile` (`src-tauri/icons/` and Android `mipmap-*` resources).
 - 2026-11-19 — Added System / Light / Dark theme toggle (`features/theme`) and light/dark Tailwind styling across `Timber/apps/mobile`.
 - 2026-11-19 — Added quick Copy URL button (`copy-bookmark.ts`, `BookmarkRow.tsx`) with Android clipboard fallback in `Timber/apps/mobile`.

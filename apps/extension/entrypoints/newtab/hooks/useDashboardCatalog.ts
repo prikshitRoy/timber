@@ -60,7 +60,7 @@ export function useDashboardCatalog() {
     setFolders(state.pages.filter((page) => page.type === "custom"));
     setRootOrderState(state.rootOrder ?? []);
     setRootBookmarkIds(state.rootBookmarkIds ?? []);
-    setStatus(`${state.bookmarks.length} unique bookmarks`);
+    setStatus(`${state.bookmarks.length} bookmarks`);
   }, []);
 
   useEffect(() => {

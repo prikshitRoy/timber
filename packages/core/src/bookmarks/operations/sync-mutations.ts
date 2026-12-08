@@ -54,17 +54,19 @@ function isNativeBookmarkPlacedInState(
     return true;
   }
 
-  const bookmark = state.bookmarks.find(
+  const matchingBookmarks = state.bookmarks.filter(
     (item) => item.normalizedUrl === normalizedUrl
   );
-  if (!bookmark) {
+  if (matchingBookmarks.length === 0) {
     return false;
   }
 
   const targetFolderPath = stripBrowserContainer(native.folderPath);
 
   if (targetFolderPath.length === 0) {
-    return isBookmarkPlacedAtRoot(state, bookmark.id);
+    return matchingBookmarks.some((bookmark) =>
+      isBookmarkPlacedAtRoot(state, bookmark.id)
+    );
   }
 
   const folder = findFolderChainInState(state, targetFolderPath);
@@ -72,7 +74,9 @@ function isNativeBookmarkPlacedInState(
     return false;
   }
 
-  return Boolean(folder.bookmarkIds?.includes(bookmark.id));
+  return matchingBookmarks.some((bookmark) =>
+    Boolean(folder.bookmarkIds?.includes(bookmark.id))
+  );
 }
 
 /**
@@ -152,9 +156,18 @@ export function applySyncDiffInState(
     if (!input) continue;
 
     const normalizedUrl = normalizeBookmarkUrl(input.url);
-    let bookmark = state.bookmarks.find(
-      (item) => item.normalizedUrl === normalizedUrl
+
+    const folder = findOrCreateFolderChainInState(
+      state,
+      stripBrowserContainer(input.folderPath)
     );
+
+    let bookmark = state.bookmarks.find((item) => {
+      if (item.normalizedUrl !== normalizedUrl) return false;
+      return folder
+        ? Boolean(folder.bookmarkIds?.includes(item.id))
+        : isBookmarkPlacedAtRoot(state, item.id);
+    });
 
     if (!bookmark) {
       bookmark = {
@@ -198,11 +211,6 @@ export function applySyncDiffInState(
       associationsAdded++;
     }
 
-    // Place into the matching Timber folder chain (or root if at the top level of the browser).
-    const folder = findOrCreateFolderChainInState(
-      state,
-      stripBrowserContainer(input.folderPath)
-    );
 
     if (folder) {
       folder.bookmarkIds ??= [];

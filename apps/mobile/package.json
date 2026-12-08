@@ -6,6 +6,7 @@
     "next-start": "next dev",
     "next-build": "next build",
     "compile": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "tauri": "tauri",
     "build": "tauri build",
     "dev": "tauri dev",

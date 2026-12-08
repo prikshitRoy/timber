@@ -78,7 +78,7 @@ async function executeVerification(changedPath) {
   } else {
     const testsPassed = await runCommand("yarn", ["test"]);
     if (!testsPassed) {
-      notifyFailure("Unit test suite (@timber/core)");
+      notifyFailure("Unit test suite (@timber/core & @timber/mobile)");
     } else {
       console.log("\n[WATCH PASS] All packages compiled and tests passed.\n");
     }
