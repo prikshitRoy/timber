@@ -13,7 +13,7 @@
 
 > ⚠️ **Instruction for AI (binding, not descriptive):** This file is the single source of truth for what this project is and what has been built so far. See **"How to Keep This File Updated (Instructions for AI)"** at the bottom — those are operating rules you must act on in every response that changes the project, not prose describing the project.
 
-**Last updated:** `2026-12-08`
+**Last updated:** `2026-12-09`
 
 ---
 
@@ -96,6 +96,7 @@ Status key: **Done** | **In progress** | **Planned**
 | Native Android SAF backup export (`.json` / Netscape `.html`) and SAF `.json` import (`ExportBridge.kt`)       | Done   |
 | Per-folder `⋮` action sheet (Add link to folder, Add sub-folder, Rename folder, and reference-safe Delete)     | Done   |
 | Root & folder sorting (A–Z / Z–A) and touch pointer-drag `Edit Layout` reordering with `⋮⋮` handles            | Done   |
+| Bulk folder link editor (`Edit links`: inline edit, multi-select copy, and reference-safe bulk delete)       | Done   |
 
 ### 4.4 Feature Parity (Extension vs. Mobile)
 
@@ -122,7 +123,7 @@ Status key: **Done** | **In progress** | **Planned** | **N/A** (platform-specifi
 | | Create nested sub-folder (`Add folder`) | Done | Done |
 | | Rename folder | Done | Done |
 | | Delete folder (reference-safe cascading delete of nested folders & links) | Done | Done |
-| | Bulk folder link editor (inline edit, multi-select copy/delete) | Done | Planned |
+| | Bulk folder link editor (inline edit, multi-select copy/delete) | Done | Done |
 | **Ordering & Sorting** | Sort root items A–Z / Z–A | Done | Done |
 | | Sort folder children A–Z / Z–A | Done | Done |
 | | Custom manual reordering (`Edit Layout` for root & folders) | Done | Done |
@@ -218,6 +219,7 @@ yarn workspace @timber/mobile android:dev      # run app on connected Android de
 
 > Newest entry on top. One line per change: date — what changed.
 
+- 2026-12-09 — Added mobile bulk folder link editor (`Edit links` sheet for inline title/URL editing, multi-select URL copy, and reference-safe bulk delete with optional folder deletion, backed by `folder-bulk-mutations` and 11 unit tests).
 - 2026-12-08 — Added mobile root and folder A–Z/Z–A sorting plus touch pointer-drag `Edit Layout` reordering (`⋮⋮` handles, viewport edge auto-scroll, pure ordering/geometry modules, and 18 unit tests).
 - 2026-12-08 — Added mobile folder `⋮` action sheet (Add link, Add sub-folder, Rename, and reference-safe cascade Delete) with `folder-item-mutations`, `useMobileFolderActions`, `FolderActionModals`, and 17 unit tests.
 - 2026-12-08 — Added native Android SAF backup import (`ACTION_OPEN_DOCUMENT` in `ExportBridge.kt`) to bypass 0-byte WebView `<input type="file">` reads, with unit tests for native import payload parsing.
