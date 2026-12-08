@@ -95,6 +95,7 @@ Status key: **Done** | **In progress** | **Planned**
 | Per-bookmark `⋮` action sheet (Edit title/URL, Add to folder, Remove from folder, and duplicate-aware Delete)  | Done   |
 | Native Android SAF backup export (`.json` / Netscape `.html`) and SAF `.json` import (`ExportBridge.kt`)       | Done   |
 | Per-folder `⋮` action sheet (Add link to folder, Add sub-folder, Rename folder, and reference-safe Delete)     | Done   |
+| Root & folder sorting (A–Z / Z–A) and touch pointer-drag `Edit Layout` reordering with `⋮⋮` handles            | Done   |
 
 ### 4.4 Feature Parity (Extension vs. Mobile)
 
@@ -122,9 +123,9 @@ Status key: **Done** | **In progress** | **Planned** | **N/A** (platform-specifi
 | | Rename folder | Done | Done |
 | | Delete folder (reference-safe cascading delete of nested folders & links) | Done | Done |
 | | Bulk folder link editor (inline edit, multi-select copy/delete) | Done | Planned |
-| **Ordering & Sorting** | Sort root items A–Z / Z–A | Done | Planned |
-| | Sort folder children A–Z / Z–A | Done | Planned |
-| | Custom manual reordering (`Edit Layout` for root & folders) | Done | Planned |
+| **Ordering & Sorting** | Sort root items A–Z / Z–A | Done | Done |
+| | Sort folder children A–Z / Z–A | Done | Done |
+| | Custom manual reordering (`Edit Layout` for root & folders) | Done | Done |
 | **Backup & Local Data** | Import `.json` backup (Merge & Replace modes) | Done | Done |
 | | Export `.json` backup (`timber-backup-YYYY-MM-DD.json`) | Done | Done |
 | | Export Netscape `.html` bookmarks (`timber-bookmarks-YYYY-MM-DD.html`) | Done | Done |
@@ -217,7 +218,8 @@ yarn workspace @timber/mobile android:dev      # run app on connected Android de
 
 > Newest entry on top. One line per change: date — what changed.
 
-- - 2026-12-08 — Added mobile folder `⋮` action sheet (Add link, Add sub-folder, Rename, and reference-safe cascade Delete) with `folder-item-mutations`, `useMobileFolderActions`, `FolderActionModals`, and 17 unit tests.
+- 2026-12-08 — Added mobile root and folder A–Z/Z–A sorting plus touch pointer-drag `Edit Layout` reordering (`⋮⋮` handles, viewport edge auto-scroll, pure ordering/geometry modules, and 18 unit tests).
+- 2026-12-08 — Added mobile folder `⋮` action sheet (Add link, Add sub-folder, Rename, and reference-safe cascade Delete) with `folder-item-mutations`, `useMobileFolderActions`, `FolderActionModals`, and 17 unit tests.
 - 2026-12-08 — Added native Android SAF backup import (`ACTION_OPEN_DOCUMENT` in `ExportBridge.kt`) to bypass 0-byte WebView `<input type="file">` reads, with unit tests for native import payload parsing.
 - 2026-12-08 — Wired `@timber/mobile` unit tests into `apps/mobile/package.json`, root `package.json` (`yarn test` / `yarn test:watch`), `scripts/watch-verify.mjs`, and CI.
 - 2026-12-08 — Isolated duplicate-URL bookmarks into independent per-placement records (fixing shared-title mutations, browser scan title overrides, popup/search/backup merging, and legacy shared-ID splitting), made folder deletion reference-safe for copies in other folders, and added unit tests for `bookmark-instances`, `sync-mutations`, `bookmarks-html`, and `bookmark-folder-migration`.
