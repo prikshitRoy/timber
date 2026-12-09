@@ -1,6 +1,6 @@
 # Timber
 
-Timber is a Yarn Workspaces monorepo containing the **Timber** cross-browser New Tab bookmark extension, the **Timber Mobile** Android bookmark companion app, and the `@timber/core` shared pure-TypeScript domain library.
+[Timber](https://github.com/prikshitRoy/timber) is a Yarn Workspaces monorepo containing the **Timber** cross-browser New Tab bookmark extension, the **Timber Mobile** Android bookmark companion app, and the `@timber/core` shared pure-TypeScript domain library.
 
 ## Features
 
